@@ -921,17 +921,19 @@ a {
 
 .gb-field label {
   font-weight: 700;
-  font-size: 0.94rem;
+  font-size: 1.04rem;
   color: var(--text-main);
 }
 
 .gb-field input,
 .gb-field textarea {
+  width: 100%;
   font-family: inherit;
-  font-size: 1rem;
-  padding: 10px 12px;
-  border: 1px solid #c5ccd2;
-  border-radius: 6px;
+  font-size: 1.08rem;
+  line-height: 1.6;
+  padding: 13px 15px;
+  border: 1.5px solid #bfc7ce;
+  border-radius: 7px;
   background: #ffffff;
   color: var(--text-main);
   direction: rtl;
@@ -942,12 +944,12 @@ a {
 .gb-field textarea:focus {
   outline: none;
   border-color: var(--teal-bar);
-  box-shadow: 0 0 0 3px rgba(64, 128, 128, 0.16);
+  box-shadow: 0 0 0 3px rgba(64, 128, 128, 0.18);
 }
 
 .gb-field textarea {
   resize: vertical;
-  min-height: 110px;
+  min-height: 155px;
 }
 
 .gb-actions {
@@ -955,11 +957,12 @@ a {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
+  margin-top: 4px;
 }
 
 .gb-actions .tool-btn {
-  padding: 9px 22px;
-  font-size: 0.96rem;
+  padding: 11px 26px;
+  font-size: 1.04rem;
 }
 
 .gb-direct-link {
