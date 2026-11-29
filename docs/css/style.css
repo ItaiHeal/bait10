@@ -738,7 +738,7 @@ a {
   padding: 24px 18px 40px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   min-width: 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -772,7 +772,9 @@ a {
 }
 
 .book-pages {
-  width: 100%;
+  min-width: 100%;
+  width: max-content;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -783,8 +785,7 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 100%;
-  width: max-content;
+  width: 100%;
 }
 
 .book-sheet {
@@ -826,7 +827,7 @@ a {
 .chapter-pager {
   width: 100%;
   max-width: 860px;
-  margin-top: 32px;
+  margin: 32px auto 0;
   padding-top: 18px;
   border-top: 1px solid #c5ccd2;
   display: grid;
