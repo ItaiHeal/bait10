@@ -266,10 +266,12 @@ body.is-lightbox-open {
 .site-nav {
   position: relative;
   z-index: 50;
+  margin-top: -62px;
   padding: 10px 8px 6px;
 }
 
-.mobile-nav-bar {
+.mobile-nav-bar,
+.mobile-nav-search-item {
   display: none;
 }
 
@@ -1353,9 +1355,15 @@ body.is-lightbox-open {
     height: 68px;
   }
 
+  .site-nav {
+    margin-top: 0;
+    padding: 10px 14px 4px;
+    background: var(--surface-white);
+  }
+
   .mobile-nav-bar {
     display: block;
-    padding: 6px 8px 8px;
+    padding: 0;
   }
 
   .mobile-nav-toggle {
@@ -1413,10 +1421,87 @@ body.is-lightbox-open {
     white-space: normal;
   }
 
+  .mobile-nav-search-item {
+    display: block;
+    margin-top: 4px;
+  }
+
+  .mobile-nav-search-wrap {
+    margin-bottom: 0;
+  }
+
+  .mobile-nav-search-results {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  .mobile-nav-search-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border-right: 4px solid var(--result-color, #1677a8);
+    background: #f4f7f9;
+    color: #1e1f20;
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .mobile-nav-search-group {
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: #5c6670;
+    white-space: nowrap;
+  }
+
+  .mobile-nav-search-empty {
+    margin: 8px 0 0;
+    text-align: center;
+    font-size: 0.88rem;
+    color: #5c6670;
+  }
+
   .home-main {
     grid-template-columns: 1fr;
     padding: 16px 14px 24px;
-    gap: 20px;
+    gap: 18px;
+  }
+
+  .main-column {
+    display: contents;
+  }
+
+  .section-title-bar {
+    order: 1;
+    margin-bottom: 0;
+  }
+
+  .intro-card {
+    order: 2;
+    margin-top: 0;
+  }
+
+  .tips-sidebar {
+    order: 3;
+  }
+
+  .toc-section {
+    order: 4;
+    margin-top: 0;
+  }
+
+  .author-bio {
+    order: 5;
+    margin-top: 0;
   }
 
   .section-title-bar {

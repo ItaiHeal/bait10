@@ -1,4 +1,4 @@
-import { NAV_GROUPS } from "./chapters.js";
+import { NAV_GROUPS, chapterMatchesQuery, normalizeSearchQuery } from "./chapters.js";
 import { initHeaderWater } from "./water.js";
 
 /**
@@ -60,7 +60,7 @@ export function initNavigation(activeSlug = null, activePage = "home") {
       const a = document.createElement("a");
       a.className = "pill-btn";
       a.href = group.href;
-      a.textContent = group.title;
+      a.innerHTML = `<span class="pill-icon" aria-hidden="true">📝</span><span>${group.title}</span>`;
       if (activePage === "guestbook") a.setAttribute("aria-current", "page");
       li.appendChild(a);
     } else if (group.directChapter && group.chapters.length === 1) {
@@ -116,6 +116,59 @@ export function initNavigation(activeSlug = null, activePage = "home") {
 
     ul.appendChild(li);
   }
+
+  // Mobile-only chapter search bar below the guestbook button
+  const searchLi = document.createElement("li");
+  searchLi.className = "mobile-nav-search-item";
+  searchLi.innerHTML = `
+    <div class="toc-search-wrap mobile-nav-search-wrap">
+      <span class="toc-search-icon" aria-hidden="true">🔍</span>
+      <input class="toc-search-input mobile-nav-search-input" type="text" inputmode="search" placeholder="חיפוש נושא - למשל: נזילות, איטום, דלתות, גבס..." aria-label="חיפוש פרק בספר" autocomplete="off" />
+      <button class="toc-search-clear mobile-nav-search-clear" type="button" aria-label="ניקוי חיפוש" hidden>✕</button>
+    </div>
+    <ul class="mobile-nav-search-results" hidden></ul>
+    <p class="mobile-nav-search-empty" hidden>לא נמצאו פרקים תואמים לחיפוש.</p>
+  `;
+  const mSearchInput = searchLi.querySelector(".mobile-nav-search-input");
+  const mSearchClear = searchLi.querySelector(".mobile-nav-search-clear");
+  const mSearchResults = searchLi.querySelector(".mobile-nav-search-results");
+  const mSearchEmpty = searchLi.querySelector(".mobile-nav-search-empty");
+
+  function renderMobileSearch(raw = "") {
+    const q = normalizeSearchQuery(raw);
+    mSearchClear.hidden = !raw.length;
+    mSearchResults.innerHTML = "";
+    if (!q) {
+      mSearchResults.hidden = true;
+      mSearchEmpty.hidden = true;
+      return;
+    }
+    let count = 0;
+    for (const group of NAV_GROUPS) {
+      for (const ch of group.chapters) {
+        if (!chapterMatchesQuery(group, ch, q)) continue;
+        count += 1;
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.className = "mobile-nav-search-link";
+        link.href = `reader.html?chapter=${encodeURIComponent(ch.slug)}`;
+        link.style.setProperty("--result-color", group.color);
+        link.innerHTML = `<span class="mobile-nav-search-title">${ch.title}</span><span class="mobile-nav-search-group">${group.title}</span>`;
+        item.appendChild(link);
+        mSearchResults.appendChild(item);
+      }
+    }
+    mSearchResults.hidden = count === 0;
+    mSearchEmpty.hidden = count > 0;
+  }
+
+  mSearchInput.addEventListener("input", () => renderMobileSearch(mSearchInput.value));
+  mSearchClear.addEventListener("click", () => {
+    mSearchInput.value = "";
+    renderMobileSearch("");
+    mSearchInput.focus();
+  });
+  ul.appendChild(searchLi);
 
   navRoot.appendChild(ul);
 

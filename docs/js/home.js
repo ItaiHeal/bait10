@@ -1,36 +1,7 @@
-import { NAV_GROUPS, TIP_CARDS } from "./chapters.js";
+import { NAV_GROUPS, TIP_CARDS, chapterMatchesQuery, normalizeSearchQuery } from "./chapters.js";
 import { initNavigation } from "./nav.js";
 
 initNavigation(null, "home");
-
-// Practical Hebrew keywords to help visitors find the right chapter fast
-const CHAPTER_KEYWORDS = {
-  sdakim: "סדק קירות שקיעה תיקון",
-  nezilot: "רטיבות עובש מים מקלחת גג מרפסת טפטוף",
-  "tosfot-bniya": "הרחבה תוספת שיפוץ",
-  asbest: "גג סכנה פינוי",
-  "avodot-sheled": "בטון יסודות כלונסאות בלוקים עמודים תקרה יציקה ויברציה ברזל השקיה",
-  mamad: "ממד מקלט חדר ביטחון בטחון דלת חלון",
-  itumim: "איטום חגורה קורות יסוד מקלחת גג יריעות ביטומניות רטיבות",
-  dlatot: "דלת משקוף משקוף עיוור נגרות",
-  instalatzia: "ביוב צנרת מים כיור אסלה מקלחת ניקוז חסם ריח ברז",
-  chashmal: "חשמלאי הארקה לוח שקעים",
-  tiach: "טיח תרמי קיר חוץ פנים",
-  ritzuf: "רצפה ריצפה קרמיקה גרניט פורצלן פנלים",
-  "shaish-mitbach": "מטבח כיור ארון נזילה",
-  tzeva: "צביעה עובש פטריות אקרינול טמבור",
-  aluminium: "חלונות תריסים זכוכית תריס גלילה ארגז",
-  mazganim: "מזגן מיזוג ניקוז",
-  "kirot-geves": "גבס מחיצה רצועת איטום",
-  "nikuz-sviv-habayit": "ניקוז גשם חצר מרזב שיפועים",
-  "gag-reafim": "גגות רעפים עץ איטום מרזב",
-  "bniya-kala": "בית מעץ שלד פלדה",
-  "mishtach-mirpeset": "מרפסת איטום שיפועים ריצוף",
-  "mechir-hatov-beyoter": "הצעת מחיר קבלן קבלנים משא ומתן זול טריקים חוזה",
-  "hatnaat-habniya": "התחלה היתר אדריכל מהנדס תכנון",
-  "maslulei-bniya": "קבלן מפתח ניהול ביצוע עצמי יזם",
-  "shlavei-habniya": "סדר שלבים תהליך",
-};
 
 // Render the full book chapter index on the homepage with live Hebrew search
 const tocGrid = document.getElementById("home-toc-grid");
@@ -40,20 +11,14 @@ const tocEmpty = document.getElementById("toc-empty");
 
 function renderToc(query = "") {
   if (!tocGrid) return;
-  const q = query.trim().toLowerCase().replace(/["״׳']/g, "");
+  const q = normalizeSearchQuery(query);
   tocGrid.innerHTML = "";
   let shown = 0;
 
   for (const group of NAV_GROUPS) {
     if (!group.chapters.length) continue;
 
-    const matching = group.chapters.filter((ch) => {
-      if (!q) return true;
-      const hay = `${group.title} ${ch.title} ${CHAPTER_KEYWORDS[ch.slug] || ""}`
-        .toLowerCase()
-        .replace(/["״׳']/g, "");
-      return hay.includes(q);
-    });
+    const matching = group.chapters.filter((ch) => chapterMatchesQuery(group, ch, q));
 
     if (!matching.length) continue;
     shown += matching.length;

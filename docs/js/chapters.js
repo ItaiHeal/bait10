@@ -126,6 +126,47 @@ export function getChapterBySlug(slug) {
   };
 }
 
+// Practical Hebrew keywords to help visitors find the right chapter fast
+export const CHAPTER_KEYWORDS = {
+  sdakim: "סדק קירות שקיעה תיקון",
+  nezilot: "רטיבות עובש מים מקלחת גג מרפסת טפטוף",
+  "tosfot-bniya": "הרחבה תוספת שיפוץ",
+  asbest: "גג סכנה פינוי",
+  "avodot-sheled": "בטון יסודות כלונסאות בלוקים עמודים תקרה יציקה ויברציה ברזל השקיה",
+  mamad: "ממד מקלט חדר ביטחון בטחון דלת חלון",
+  itumim: "איטום חגורה קורות יסוד מקלחת גג יריעות ביטומניות רטיבות",
+  dlatot: "דלת משקוף משקוף עיוור נגרות",
+  instalatzia: "ביוב צנרת מים כיור אסלה מקלחת ניקוז חסם ריח ברז",
+  chashmal: "חשמלאי הארקה לוח שקעים",
+  tiach: "טיח תרמי קיר חוץ פנים",
+  ritzuf: "רצפה ריצפה קרמיקה גרניט פורצלן פנלים",
+  "shaish-mitbach": "מטבח כיור ארון נזילה",
+  tzeva: "צביעה עובש פטריות אקרינול טמבור",
+  aluminium: "חלונות תריסים זכוכית תריס גלילה ארגז",
+  mazganim: "מזגן מיזוג ניקוז",
+  "kirot-geves": "גבס מחיצה רצועת איטום",
+  "nikuz-sviv-habayit": "ניקוז גשם חצר מרזב שיפועים",
+  "gag-reafim": "גגות רעפים עץ איטום מרזב",
+  "bniya-kala": "בית מעץ שלד פלדה",
+  "mishtach-mirpeset": "מרפסת איטום שיפועים ריצוף",
+  "mechir-hatov-beyoter": "הצעת מחיר קבלן קבלנים משא ומתן זול טריקים חוזה",
+  "hatnaat-habniya": "התחלה היתר אדריכל מהנדס תכנון",
+  "maslulei-bniya": "קבלן מפתח ניהול ביצוע עצמי יזם",
+  "shlavei-habniya": "סדר שלבים תהליך",
+};
+
+export function normalizeSearchQuery(query = "") {
+  return query.trim().toLowerCase().replace(/["״׳']/g, "");
+}
+
+export function chapterMatchesQuery(group, ch, normalizedQuery) {
+  if (!normalizedQuery) return true;
+  const hay = `${group.title} ${ch.title} ${CHAPTER_KEYWORDS[ch.slug] || ""}`
+    .toLowerCase()
+    .replace(/["״׳']/g, "");
+  return hay.includes(normalizedQuery);
+}
+
 // 9 unique original pinned "Did you know?" sidebar tip cards, each linked to its chapter
 export const TIP_CARDS = [
   {
