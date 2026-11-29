@@ -1,0 +1,12 @@
+# macOS junk
+.DS_Store
+._*
+
+# Local Wayback mirror scratch files & logs (kept locally, not published)
+bait10.co.il/
+scripts/
+*.log
+*.out
+bait10-mirror.zip
+manifest.json
+README.txt

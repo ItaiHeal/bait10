@@ -1,0 +1,137 @@
+import { NAV_GROUPS } from "./chapters.js";
+
+/**
+ * Renders the faithful color-coded RTL pill navigation bar inside #site-nav,
+ * supporting desktop hover, touch/click toggling, Escape/outside-click closing,
+ * and a clean mobile accordion menu.
+ */
+export function initNavigation(activeSlug = null, activePage = "home") {
+  const navRoot = document.getElementById("site-nav");
+  if (!navRoot) return;
+
+  // Mobile toggle button
+  const mobileBar = document.createElement("div");
+  mobileBar.className = "mobile-nav-bar";
+
+  const toggleBtn = document.createElement("button");
+  toggleBtn.type = "button";
+  toggleBtn.className = "mobile-nav-toggle";
+  toggleBtn.setAttribute("aria-expanded", "false");
+  toggleBtn.setAttribute("aria-controls", "pill-nav-list");
+  toggleBtn.innerHTML = `<span class="mobile-nav-icon" aria-hidden="true">☰</span><span>פרקי הספר והתפריט</span>`;
+  mobileBar.appendChild(toggleBtn);
+  navRoot.appendChild(mobileBar);
+
+  // Pill list
+  const ul = document.createElement("ul");
+  ul.id = "pill-nav-list";
+  ul.className = "pill-nav";
+  ul.setAttribute("role", "menubar");
+
+  const openMenus = new Set();
+
+  function closeAll(exceptLi = null) {
+    for (const li of openMenus) {
+      if (li === exceptLi) continue;
+      li.classList.remove("is-open");
+      const btn = li.querySelector(":scope > .pill-btn");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+      openMenus.delete(li);
+    }
+  }
+
+  for (const group of NAV_GROUPS) {
+    const li = document.createElement("li");
+    li.className = "pill-item";
+    li.style.setProperty("--pill-bg", group.color);
+    li.style.setProperty("--pill-hover", group.hoverColor);
+
+    const hasSubmenu = group.chapters.length > 0 && !group.directChapter;
+    const isGroupActive =
+      (group.id === "guestbook" && activePage === "guestbook") ||
+      group.chapters.some((c) => c.slug === activeSlug);
+
+    if (isGroupActive) li.classList.add("is-active");
+
+    if (group.href) {
+      // Guestbook direct link
+      const a = document.createElement("a");
+      a.className = "pill-btn";
+      a.href = group.href;
+      a.textContent = group.title;
+      if (activePage === "guestbook") a.setAttribute("aria-current", "page");
+      li.appendChild(a);
+    } else if (group.directChapter && group.chapters.length === 1) {
+      // Single-chapter pill: click opens chapter directly in the book reader
+      const ch = group.chapters[0];
+      const a = document.createElement("a");
+      a.className = "pill-btn";
+      a.href = `reader.html?chapter=${encodeURIComponent(ch.slug)}`;
+      a.textContent = group.title;
+      if (activeSlug === ch.slug) a.setAttribute("aria-current", "page");
+      li.appendChild(a);
+    } else if (hasSubmenu) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pill-btn has-dropdown";
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-haspopup", "true");
+      btn.innerHTML = `<span class="pill-label">${group.title}</span><span class="pill-caret" aria-hidden="true">▾</span>`;
+
+      const sub = document.createElement("ul");
+      sub.className = "pill-dropdown";
+      sub.setAttribute("role", "menu");
+
+      for (const ch of group.chapters) {
+        const subLi = document.createElement("li");
+        subLi.setAttribute("role", "none");
+        const subA = document.createElement("a");
+        subA.setAttribute("role", "menuitem");
+        subA.className = "pill-sublink";
+        subA.href = `reader.html?chapter=${encodeURIComponent(ch.slug)}`;
+        subA.textContent = ch.title;
+        if (activeSlug === ch.slug) {
+          subA.classList.add("is-current");
+          subA.setAttribute("aria-current", "page");
+        }
+        subLi.appendChild(subA);
+        sub.appendChild(subLi);
+      }
+
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = !li.classList.contains("is-open");
+        closeAll(li);
+        li.classList.toggle("is-open", willOpen);
+        btn.setAttribute("aria-expanded", String(willOpen));
+        if (willOpen) openMenus.add(li);
+        else openMenus.delete(li);
+      });
+
+      li.appendChild(btn);
+      li.appendChild(sub);
+    }
+
+    ul.appendChild(li);
+  }
+
+  navRoot.appendChild(ul);
+
+  toggleBtn.addEventListener("click", () => {
+    const open = !ul.classList.contains("is-mobile-open");
+    ul.classList.toggle("is-mobile-open", open);
+    toggleBtn.setAttribute("aria-expanded", String(open));
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!navRoot.contains(e.target)) {
+      closeAll();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeAll();
+    }
+  });
+}

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>קריאת פרק | איך לבנות בלי לטעות — יונתן שחר</title>
+  <meta name="description" content="קריאת פרקי הספר איך לבנות בלי לטעות מאת מהנדס הבניין יונתן שחר — בחינם לציבור." />
+  <link rel="icon" type="image/png" href="assets/images/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Tinos:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="site-shell">
+    <header class="site-header site-header--compact">
+      <div class="header-top">
+        <a class="site-logo-link" href="index.html" aria-label="חזרה לדף הבית — יונתן שחר">
+          <img class="site-logo" src="assets/images/logo.png" alt="לוגו יונתן שחר" />
+        </a>
+        <a class="header-home-chip" href="index.html">← חזרה לדף הבית</a>
+      </div>
+      <nav id="site-nav" class="site-nav" aria-label="תפריט פרקי הספר"></nav>
+    </header>
+
+    <div class="reader-toolbar" role="region" aria-label="כלי קריאה">
+      <div class="reader-title-group">
+        <span id="reader-cat-badge" class="reader-cat-badge">פרק</span>
+        <h1 id="reader-chapter-title" class="reader-chapter-title">טוען פרק...</h1>
+      </div>
+
+      <div class="reader-controls">
+        <span id="reader-page-status" class="reader-page-status" aria-live="polite">טוען...</span>
+
+        <div class="zoom-group" role="group" aria-label="גודל תצוגה">
+          <button id="zoom-out" class="tool-btn" type="button" aria-label="הקטן תצוגה">−</button>
+          <button id="zoom-fit" class="tool-btn" type="button" title="התאם לרוחב המסך">התאם</button>
+          <button id="zoom-in" class="tool-btn" type="button" aria-label="הגדל תצוגה">+</button>
+        </div>
+
+        <button id="toggle-toc" class="tool-btn" type="button" aria-expanded="true">תוכן עניינים</button>
+        <a id="download-pdf" class="tool-btn tool-btn--primary" href="#" download>הורדת PDF</a>
+      </div>
+    </div>
+
+    <div id="reader-layout" class="reader-layout">
+      <aside id="reader-sidebar" class="reader-sidebar" aria-label="תוכן עניינים של הספר"></aside>
+
+      <main class="book-desk" id="book-desk">
+        <div id="book-status" class="book-status">
+          <div class="book-spinner" aria-hidden="true"></div>
+          <p id="book-status-text">פותח את הפרק לקריאה...</p>
+        </div>
+
+        <div id="book-pages" class="book-pages" aria-label="עמודי הפרק"></div>
+
+        <nav id="chapter-pager" class="chapter-pager" aria-label="מעבר בין פרקים" hidden></nav>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      <p>כל האמור באתר מהווה המלצה בלבד ומומלץ להתייעץ עם איש מקצוע בטרם קבלת החלטה.</p>
+      <p>החומרים והמוצרים אליהם מתייחס האתר הם לצרכי דוגמה בלבד, וכל מקום שבו יש התייחסות למוצר של חברה מסויימת (לדוגמה טמבור) יש לראות בו כאילו הוא מתייחס למוצר דומה בכל אחת מהחברות האחרות.</p>
+      <p class="copyright">כל הזכויות שמורות ליונתן שחר ©</p>
+    </footer>
+  </div>
+
+  <script type="module" src="js/reader.js"></script>
+</body>
+</html>
