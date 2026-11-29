@@ -34,22 +34,47 @@ if (tocGrid) {
   }
 }
 
-// Render the original pinned "Did you know?" tip cards in the left sidebar
+// Render the 9 "Did you know?" pinned note cards with classic red pushpins
+const RED_PIN_SVG = `
+<svg class="tip-pin-svg" viewBox="0 0 36 38" width="32" height="34" aria-hidden="true">
+  <ellipse cx="21" cy="31" rx="8" ry="3.2" fill="rgba(0,0,0,0.18)" />
+  <path d="M18 22 L18 31" stroke="#6c757d" stroke-width="2.2" stroke-linecap="round" />
+  <circle cx="18" cy="31" r="1.4" fill="#3a3f44" />
+  <ellipse cx="18" cy="21.5" rx="9.5" ry="4" fill="#a81818" />
+  <ellipse cx="18" cy="20.4" rx="9" ry="3.5" fill="#dc2626" />
+  <path d="M13 11.5 L23 11.5 L21 20.4 L15 20.4 Z" fill="#b91c1c" />
+  <ellipse cx="18" cy="10.5" rx="8.2" ry="4.2" fill="#dc2626" />
+  <ellipse cx="18" cy="9.5" rx="7.4" ry="3.5" fill="#ef4444" />
+  <ellipse cx="15.2" cy="8.6" rx="3.1" ry="1.3" fill="rgba(255,255,255,0.58)" />
+</svg>`;
+
 const tipsRoot = document.getElementById("tips-sidebar");
 if (tipsRoot) {
-  TIP_CARDS.forEach((tip, index) => {
+  for (const tip of TIP_CARDS) {
     const a = document.createElement("a");
     a.className = "tip-card-link";
     a.href = `reader.html?chapter=${encodeURIComponent(tip.chapter)}`;
     a.setAttribute("aria-label", `${tip.alt} — לקריאת הפרק המתאים`);
 
-    const img = document.createElement("img");
-    img.className = "tip-card-img";
-    img.src = tip.img;
-    img.alt = tip.alt;
-    if (index < 4) img.decoding = "sync";
-    else img.loading = "lazy";
-    a.appendChild(img);
+    a.innerHTML = RED_PIN_SVG;
+
+    const p = document.createElement("p");
+    p.className = "tip-card-text";
+    if (tip.alt.startsWith("הידעתם")) {
+      const lead = document.createElement("strong");
+      lead.textContent = "הידעתם";
+      p.appendChild(lead);
+      p.appendChild(document.createTextNode(tip.alt.slice("הידעתם".length)));
+    } else {
+      p.textContent = tip.alt;
+    }
+
+    const cta = document.createElement("span");
+    cta.className = "tip-card-cta";
+    cta.textContent = "לקריאה בפרק ←";
+
+    a.appendChild(p);
+    a.appendChild(cta);
     tipsRoot.appendChild(a);
-  });
+  }
 }

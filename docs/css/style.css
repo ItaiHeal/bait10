@@ -510,27 +510,65 @@ a {
 .tips-sidebar {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding-top: 82px;
+  gap: 24px;
+  padding-top: 86px;
 }
 
 .tip-card-link {
+  position: relative;
   display: block;
   text-decoration: none;
-  border-radius: 14px;
-  transition: transform 0.16s ease, opacity 0.16s ease;
+  background: #ffffff;
+  border: 1.5px solid #aeb5bc;
+  border-radius: 18px;
+  padding: 24px 16px 13px;
+  color: var(--text-main);
+  text-align: center;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .tip-card-link:hover,
 .tip-card-link:focus-visible {
-  transform: translateY(-2px) scale(1.015);
-  outline: 2px solid var(--teal-bar);
-  outline-offset: 2px;
+  transform: translateY(-2px);
+  border-color: var(--teal-bar);
+  box-shadow: 0 7px 18px rgba(0, 0, 0, 0.13);
+  outline: none;
 }
 
-.tip-card-img {
-  width: 100%;
-  height: auto;
+.tip-pin-svg {
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.12));
+}
+
+.tip-card-text {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.52;
+  color: #1f2225;
+}
+
+.tip-card-text strong {
+  color: #151719;
+  font-weight: 700;
+}
+
+.tip-card-cta {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--teal-bar);
+  opacity: 0.85;
+  transition: opacity 0.15s ease;
+}
+
+.tip-card-link:hover .tip-card-cta {
+  opacity: 1;
 }
 
 /* ==========================================================================
@@ -1196,8 +1234,8 @@ a {
   .tips-sidebar {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 12px;
-    padding-top: 0;
+    gap: 24px 14px;
+    padding-top: 14px;
   }
 
   .reader-toolbar {
