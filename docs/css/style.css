@@ -740,6 +740,8 @@ a {
   flex-direction: column;
   align-items: center;
   min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .book-status {
@@ -781,7 +783,8 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 100%;
+  min-width: 100%;
+  width: max-content;
 }
 
 .book-sheet {
@@ -793,7 +796,6 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  max-width: 100%;
 }
 
 .book-sheet canvas {
@@ -1198,17 +1200,31 @@ a {
   }
 
   .reader-toolbar {
-    padding: 8px 12px;
+    padding: 6px 10px;
+    gap: 6px;
   }
 
   .reader-chapter-title {
-    font-size: 1.02rem;
+    font-size: 0.96rem;
+  }
+
+  .reader-controls {
+    gap: 5px;
+  }
+
+  .reader-page-status,
+  .tool-btn {
+    font-size: 0.8rem;
+    padding: 5px 9px;
+  }
+
+  .zoom-group .tool-btn {
+    padding: 5px 8px;
   }
 
   .book-desk {
-    padding: 14px 8px 28px;
+    padding: 12px 6px 26px;
   }
-
   .chapter-pager {
     grid-template-columns: 1fr;
   }

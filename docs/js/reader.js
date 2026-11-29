@@ -159,7 +159,8 @@ async function renderPage(slot) {
     const page = await pdfDoc.getPage(slot.pageNum);
     const baseVp = page.getViewport({ scale: 1 });
     const cssScale = targetWidth / baseVp.width;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.25);
+    const maxDpr = window.innerWidth <= 600 ? 2.0 : 2.25;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     const renderVp = page.getViewport({ scale: cssScale * dpr });
 
     const canvas = document.createElement("canvas");
