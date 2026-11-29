@@ -1,4 +1,5 @@
 import { NAV_GROUPS } from "./chapters.js";
+import { initHeaderWater } from "./water.js";
 
 /**
  * Renders the faithful color-coded RTL pill navigation bar inside #site-nav,
@@ -6,6 +7,7 @@ import { NAV_GROUPS } from "./chapters.js";
  * and a clean mobile accordion menu.
  */
 export function initNavigation(activeSlug = null, activePage = "home") {
+  initHeaderWater();
   const navRoot = document.getElementById("site-nav");
   if (!navRoot) return;
 
