@@ -16,7 +16,7 @@ const { chapter, prev, next } = info;
 initNavigation(chapter.slug, "reader");
 
 // Populate title & metadata
-document.title = `${chapter.title} | איך לבנות בלי לטעות — יונתן שחר`;
+document.title = `${chapter.title} | איך לבנות בלי לטעות - יונתן שחר`;
 const badgeEl = document.getElementById("reader-cat-badge");
 const titleEl = document.getElementById("reader-chapter-title");
 const statusPillEl = document.getElementById("reader-page-status");
@@ -40,7 +40,7 @@ titleEl.textContent = chapter.title;
 function renderSidebar() {
   const heading = document.createElement("h2");
   heading.className = "reader-sidebar-title";
-  heading.textContent = "תוכן עניינים — פרקי הספר";
+  heading.textContent = "תוכן עניינים - פרקי הספר";
   sidebarEl.appendChild(heading);
 
   for (const group of NAV_GROUPS) {
@@ -317,7 +317,7 @@ async function loadBook() {
 
       const caption = document.createElement("div");
       caption.className = "book-page-caption";
-      caption.textContent = `— ${i} / ${numPages} —`;
+      caption.textContent = `- ${i} / ${numPages} -`;
 
       wrap.appendChild(sheet);
       wrap.appendChild(caption);

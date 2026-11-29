@@ -3,11 +3,60 @@ import { initNavigation } from "./nav.js";
 
 initNavigation(null, "home");
 
-// Render the full book chapter index on the homepage
+// Practical Hebrew keywords to help visitors find the right chapter fast
+const CHAPTER_KEYWORDS = {
+  sdakim: "סדק קירות שקיעה תיקון",
+  nezilot: "רטיבות עובש מים מקלחת גג מרפסת טפטוף",
+  "tosfot-bniya": "הרחבה תוספת שיפוץ",
+  asbest: "גג סכנה פינוי",
+  "avodot-sheled": "בטון יסודות כלונסאות בלוקים עמודים תקרה יציקה ויברציה ברזל השקיה",
+  mamad: "ממד מקלט חדר ביטחון בטחון דלת חלון",
+  itumim: "איטום חגורה קורות יסוד מקלחת גג יריעות ביטומניות רטיבות",
+  dlatot: "דלת משקוף משקוף עיוור נגרות",
+  instalatzia: "ביוב צנרת מים כיור אסלה מקלחת ניקוז חסם ריח ברז",
+  chashmal: "חשמלאי הארקה לוח שקעים",
+  tiach: "טיח תרמי קיר חוץ פנים",
+  ritzuf: "רצפה ריצפה קרמיקה גרניט פורצלן פנלים",
+  "shaish-mitbach": "מטבח כיור ארון נזילה",
+  tzeva: "צביעה עובש פטריות אקרינול טמבור",
+  aluminium: "חלונות תריסים זכוכית תריס גלילה ארגז",
+  mazganim: "מזגן מיזוג ניקוז",
+  "kirot-geves": "גבס מחיצה רצועת איטום",
+  "nikuz-sviv-habayit": "ניקוז גשם חצר מרזב שיפועים",
+  "gag-reafim": "גגות רעפים עץ איטום מרזב",
+  "bniya-kala": "בית מעץ שלד פלדה",
+  "mishtach-mirpeset": "מרפסת איטום שיפועים ריצוף",
+  "mechir-hatov-beyoter": "הצעת מחיר קבלן קבלנים משא ומתן זול טריקים חוזה",
+  "hatnaat-habniya": "התחלה היתר אדריכל מהנדס תכנון",
+  "maslulei-bniya": "קבלן מפתח ניהול ביצוע עצמי יזם",
+  "shlavei-habniya": "סדר שלבים תהליך",
+};
+
+// Render the full book chapter index on the homepage with live Hebrew search
 const tocGrid = document.getElementById("home-toc-grid");
-if (tocGrid) {
+const tocSearch = document.getElementById("toc-search");
+const tocClear = document.getElementById("toc-search-clear");
+const tocEmpty = document.getElementById("toc-empty");
+
+function renderToc(query = "") {
+  if (!tocGrid) return;
+  const q = query.trim().toLowerCase().replace(/["״׳']/g, "");
+  tocGrid.innerHTML = "";
+  let shown = 0;
+
   for (const group of NAV_GROUPS) {
     if (!group.chapters.length) continue;
+
+    const matching = group.chapters.filter((ch) => {
+      if (!q) return true;
+      const hay = `${group.title} ${ch.title} ${CHAPTER_KEYWORDS[ch.slug] || ""}`
+        .toLowerCase()
+        .replace(/["״׳']/g, "");
+      return hay.includes(q);
+    });
+
+    if (!matching.length) continue;
+    shown += matching.length;
 
     const card = document.createElement("div");
     card.className = "toc-group";
@@ -20,7 +69,7 @@ if (tocGrid) {
 
     const ul = document.createElement("ul");
     ul.className = "toc-chapter-list";
-    for (const ch of group.chapters) {
+    for (const ch of matching) {
       const li = document.createElement("li");
       const a = document.createElement("a");
       a.className = "toc-chapter-link";
@@ -32,6 +81,22 @@ if (tocGrid) {
     card.appendChild(ul);
     tocGrid.appendChild(card);
   }
+
+  if (tocEmpty) tocEmpty.hidden = shown > 0;
+  if (tocClear) tocClear.hidden = !query.length;
+}
+
+renderToc();
+
+if (tocSearch) {
+  tocSearch.addEventListener("input", () => renderToc(tocSearch.value));
+}
+if (tocClear && tocSearch) {
+  tocClear.addEventListener("click", () => {
+    tocSearch.value = "";
+    renderToc("");
+    tocSearch.focus();
+  });
 }
 
 // Render the 9 "Did you know?" pinned note cards with classic red pushpins
@@ -54,7 +119,7 @@ if (tipsRoot) {
     const a = document.createElement("a");
     a.className = "tip-card-link";
     a.href = `reader.html?chapter=${encodeURIComponent(tip.chapter)}`;
-    a.setAttribute("aria-label", `${tip.alt} — לקריאת הפרק המתאים`);
+    a.setAttribute("aria-label", `${tip.alt} - לקריאת הפרק המתאים`);
 
     a.innerHTML = RED_PIN_SVG;
 
