@@ -896,8 +896,152 @@ a {
 }
 
 .guestbook-box h3 {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
+  color: var(--teal-dark);
+  font-size: 1.2rem;
+}
+
+.gb-intro {
+  margin: 0 0 16px;
+  color: var(--text-muted);
+  font-size: 0.96rem;
+}
+
+.gb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gb-field label {
+  font-weight: 700;
+  font-size: 0.94rem;
   color: var(--text-main);
+}
+
+.gb-field input,
+.gb-field textarea {
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 10px 12px;
+  border: 1px solid #c5ccd2;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--text-main);
+  direction: rtl;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gb-field input:focus,
+.gb-field textarea:focus {
+  outline: none;
+  border-color: var(--teal-bar);
+  box-shadow: 0 0 0 3px rgba(64, 128, 128, 0.16);
+}
+
+.gb-field textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+.gb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.gb-actions .tool-btn {
+  padding: 9px 22px;
+  font-size: 0.96rem;
+}
+
+.gb-direct-link {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.gb-feedback {
+  padding: 12px 14px;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.gb-feedback--ok {
+  background: #e7f6ec;
+  border: 1px solid #9bd3ae;
+  color: #155724;
+}
+
+.gb-feedback--err {
+  background: #fdecec;
+  border: 1px solid #f2b4b4;
+  color: #842029;
+}
+
+.gb-wall {
+  margin-top: 26px;
+}
+
+.gb-wall h3 {
+  margin: 0 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--teal-bar);
+  color: var(--teal-dark);
+  font-size: 1.2rem;
+}
+
+.gb-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gb-entry-card {
+  background: #ffffff;
+  border: 1px solid #dce1e6;
+  border-right: 4px solid #f99705;
+  border-radius: 6px;
+  padding: 14px 18px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.gb-entry-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.gb-entry-author {
+  color: var(--teal-dark);
+  font-size: 1rem;
+}
+
+.gb-entry-date {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.gb-entry-body {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.7;
+  color: var(--text-main);
+}
+
+.gb-empty {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  margin: 4px 0;
 }
 
 /* ==========================================================================

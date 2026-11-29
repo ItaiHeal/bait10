@@ -31,21 +31,41 @@
       <section class="memorial-card">
         <h2>לזכרו של יונתן שחר ז"ל</h2>
         <p>
-          את הספר <strong>"איך לבנות בלי לטעות"</strong> השלים מהנדס הבניין יונתן שחר יומיים לפני לכתו, מתוך רצון לחלוק את הניסיון הרב שצבר לאורך השנים ולתת את הספר <strong>בחינם</strong> לכל מי שבונה או משפץ את ביתו.
+          את אתר הספר <strong>"איך לבנות בלי לטעות"</strong> השלים מהנדס הבניין יונתן שחר ימים ספורים לפני לכתו, מתוך רצון לחלוק את הניסיון הרב שצבר לאורך השנים ולתת את הספר <strong>בחינם</strong> לכל מי שבונה או משפץ את ביתו.
         </p>
         <p>
           האתר שוחזר ונשמר ברשת כדי שהידע שלו ימשיך לעזור לבונים ולדיירים גם היום.
         </p>
       </section>
 
-      <section class="guestbook-box">
-        <h3>האתר עזר לכם בבנייה או בשיפוץ?</h3>
-        <p>
-          נשמח מאוד לשמוע שהספר של אבא המשיך לעזור למשפחות נוספות לעבור את תהליך הבנייה בשקט ובביטחון.
+      <section class="guestbook-box" aria-labelledby="gb-form-title">
+        <h3 id="gb-form-title">כתבו הודעה בספר האורחים</h3>
+        <p class="gb-intro">
+          האתר עזר לכם בבנייה או בשיפוץ? נשמח מאוד לשמוע שהספר של אבא המשיך לעזור למשפחות נוספות לעבור את תהליך הבנייה בשקט ובביטחון.
         </p>
-        <p>
-          <a class="tool-btn tool-btn--primary" href="index.html">חזרה לפרקי הספר</a>
-        </p>
+
+        <form id="guestbook-form" class="gb-form">
+          <div class="gb-field">
+            <label for="gb-name">שם</label>
+            <input id="gb-name" name="name" type="text" required maxlength="80" placeholder="השם שלכם" autocomplete="name" />
+          </div>
+          <div class="gb-field">
+            <label for="gb-message">הודעה</label>
+            <textarea id="gb-message" name="message" rows="4" required maxlength="2000" placeholder="כתבו כמה מילים..."></textarea>
+          </div>
+          <div class="gb-actions">
+            <button id="gb-submit" class="tool-btn tool-btn--primary" type="submit">שליחת הודעה</button>
+            <a class="gb-direct-link" href="https://docs.google.com/forms/d/e/1FAIpQLSc8YItSA6d5QXDh9b_6x2s-j7Ymod6GCkDDUoODwf_YHMObRQ/viewform" target="_blank" rel="noopener">פתיחת הטופס בחלון נפרד</a>
+          </div>
+          <div id="gb-feedback" class="gb-feedback" role="status" aria-live="polite" hidden></div>
+        </form>
+      </section>
+
+      <section class="gb-wall" aria-labelledby="gb-wall-title">
+        <h3 id="gb-wall-title">הודעות מבקרים</h3>
+        <div id="gb-entries" class="gb-entries">
+          <p class="gb-empty">טוען הודעות...</p>
+        </div>
       </section>
     </main>
 
@@ -56,9 +76,6 @@
     </footer>
   </div>
 
-  <script type="module">
-    import { initNavigation } from "./js/nav.js";
-    initNavigation(null, "guestbook");
-  </script>
+  <script type="module" src="js/guestbook.js"></script>
 </body>
 </html>
