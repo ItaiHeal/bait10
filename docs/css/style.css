@@ -475,9 +475,13 @@ a {
 }
 
 .author-bio p {
-  margin: 0;
+  margin: 0 0 8px;
   font-size: 0.95rem;
   color: #2c3135;
+}
+
+.author-bio p:last-child {
+  margin-bottom: 0;
 }
 
 .site-footer {

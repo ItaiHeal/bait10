@@ -20,7 +20,6 @@ document.title = `${chapter.title} | איך לבנות בלי לטעות — י�
 const badgeEl = document.getElementById("reader-cat-badge");
 const titleEl = document.getElementById("reader-chapter-title");
 const statusPillEl = document.getElementById("reader-page-status");
-const downloadEl = document.getElementById("download-pdf");
 const bookStatusEl = document.getElementById("book-status");
 const bookStatusTextEl = document.getElementById("book-status-text");
 const bookPagesEl = document.getElementById("book-pages");
@@ -36,8 +35,6 @@ const zoomFitBtn = document.getElementById("zoom-fit");
 badgeEl.textContent = chapter.groupTitle;
 badgeEl.style.setProperty("--cat-color", chapter.color);
 titleEl.textContent = chapter.title;
-downloadEl.href = chapter.file;
-downloadEl.setAttribute("download", chapter.downloadName);
 
 // Build collapsible sidebar table of contents
 function renderSidebar() {
@@ -353,9 +350,9 @@ async function loadBook() {
     statusPillEl.textContent = "שגיאה בטעינה";
     bookStatusEl.hidden = false;
     bookStatusEl.innerHTML = `
-      <p><strong>לא ניתן להציג את הפרק בדפדפן זה.</strong></p>
-      <p>אפשר לפתוח או להוריד את הקובץ ישירות:</p>
-      <p><a class="tool-btn tool-btn--primary" href="${chapter.file}" download="${chapter.downloadName}">הורדת הפרק (${chapter.title})</a></p>
+      <p><strong>לא ניתן להציג את הפרק כרגע.</strong></p>
+      <p>נסו לרענן את העמוד או לבדוק את החיבור לאינטרנט.</p>
+      <p><button class="tool-btn tool-btn--primary" type="button" onclick="location.reload()">רענון העמוד</button></p>
     `;
   }
 }
