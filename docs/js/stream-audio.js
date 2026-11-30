@@ -3,12 +3,11 @@
 
 export const STREAM_TRACKS = [
   { id: "stream-1", label: "נחל וברווזים", src: "assets/audio/stream-1.mp3" },
-  { id: "stream-2", label: "פלג מים", src: "assets/audio/stream-2.mp3" },
-  { id: "stream-3", label: "תעלה שקטה", src: "assets/audio/stream-3.mp3" },
 ];
 
 const TARGET_VOLUME = 0.25;
 const STORAGE_KEY = "bait10_stream_track";
+const SESSION_STATE_KEY = "bait10_stream_state";
 
 function fadeVolume(audio, from, to, durationMs, onDone) {
   const start = performance.now();
@@ -84,7 +83,9 @@ export function initStreamAudio() {
   nextBtn.innerHTML = `<span aria-hidden="true">‹</span>`;
 
   player.appendChild(toggleBtn);
-  player.appendChild(nextBtn);
+  if (STREAM_TRACKS.length > 1) {
+    player.appendChild(nextBtn);
+  }
   stack.appendChild(player);
   header.appendChild(stack);
 
@@ -102,7 +103,7 @@ export function initStreamAudio() {
     labelSpan.textContent = track.label;
   }
 
-  async function startTrack() {
+  async function startTrack({ isAutoResume = false } = {}) {
     const token = ++playToken;
     const track = STREAM_TRACKS[trackIndex];
     isPlaying = true;
@@ -132,12 +133,14 @@ export function initStreamAudio() {
         audio.pause();
         return;
       }
-      fadeVolume(audio, 0, TARGET_VOLUME, 600);
+      fadeVolume(audio, 0, TARGET_VOLUME, isAutoResume ? 350 : 600);
     } catch {
       if (playToken !== token) return;
       isPlaying = false;
       updateUI();
-      toggleBtn.title = "קובץ השמע עדיין לא זמין";
+      if (!isAutoResume) {
+        toggleBtn.title = "קובץ השמע עדיין לא זמין";
+      }
     }
   }
 
@@ -145,6 +148,11 @@ export function initStreamAudio() {
     playToken += 1;
     isPlaying = false;
     updateUI();
+    try {
+      sessionStorage.removeItem(SESSION_STATE_KEY);
+    } catch {
+      // ignore storage errors
+    }
     const activeSrc = audio.dataset.src;
     const activeTime = audio.currentTime || 0;
     fadeVolume(audio, audio.volume, 0, 300, () => {
@@ -183,5 +191,37 @@ export function initStreamAudio() {
     if (isPlaying) startTrack();
   });
 
+  window.addEventListener("pagehide", () => {
+    try {
+      if (isPlaying) {
+        sessionStorage.setItem(
+          SESSION_STATE_KEY,
+          JSON.stringify({
+            playing: true,
+            src: STREAM_TRACKS[trackIndex].src,
+            time: audio.currentTime || 0,
+          })
+        );
+      } else {
+        sessionStorage.removeItem(SESSION_STATE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  });
+
   updateUI();
+
+  // Option A: resume across page switches if it was playing
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SESSION_STATE_KEY) || "null");
+    if (saved?.playing) {
+      const idx = STREAM_TRACKS.findIndex((t) => t.src === saved.src);
+      if (idx !== -1) trackIndex = idx;
+      savedPos = { src: STREAM_TRACKS[trackIndex].src, time: Number(saved.time) || 0 };
+      startTrack({ isAutoResume: true });
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
