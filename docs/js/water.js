@@ -172,8 +172,8 @@ function createDuckSimulation() {
     pauseTimer: 0,
     waypointCount: 0,
     ducklings: [
-      { x: 0.514, y: 0.658, vx: -0.005, vy: 0.002, facing: -1, followDist: 0.016, scale: 0.5, phase: 1.1, bobFreq: 3.3 },
-      { x: 0.528, y: 0.654, vx: -0.005, vy: 0.002, facing: -1, followDist: 0.014, scale: 0.45, phase: 2.7, bobFreq: 3.7 },
+      { x: 0.522, y: 0.656, vx: -0.005, vy: 0.002, facing: -1, followDist: 0.025, scale: 0.52, phase: 1.1, bobFreq: 3.3 },
+      { x: 0.541, y: 0.651, vx: -0.005, vy: 0.002, facing: -1, followDist: 0.019, scale: 0.48, phase: 2.7, bobFreq: 3.7 },
     ],
     wakes: [],
     wakeAcc: 0,
@@ -224,13 +224,13 @@ function createDuckSimulation() {
     state.waypointCount = 0;
     state.wakes.length = 0;
     state.wakeAcc = 0;
-    state.ducklings[0].x = 0.514;
-    state.ducklings[0].y = 0.658;
+    state.ducklings[0].x = 0.522;
+    state.ducklings[0].y = 0.656;
     state.ducklings[0].vx = -0.005;
     state.ducklings[0].vy = 0.002;
     state.ducklings[0].facing = -1;
-    state.ducklings[1].x = 0.528;
-    state.ducklings[1].y = 0.654;
+    state.ducklings[1].x = 0.541;
+    state.ducklings[1].y = 0.651;
     state.ducklings[1].vx = -0.005;
     state.ducklings[1].vy = 0.002;
     state.ducklings[1].facing = -1;
@@ -388,72 +388,198 @@ function createDucksOverlay(canvas, img, sim, { focusY = 0.74 } = {}) {
 
   function drawBird(ctx2d, px, py, lenPx, facing, isDuckling, bob) {
     const r = lenPx * 0.5; // half-length
-    const h = lenPx * 0.42;
+    const h = lenPx * 0.44;
 
     ctx2d.save();
     ctx2d.translate(px, py + bob);
     ctx2d.scale(facing, 1);
 
-    // 1. Subtle rippled water reflection underneath
+    // 1. Soft rippled water reflection underneath
     ctx2d.save();
-    ctx2d.globalAlpha = 0.22;
-    ctx2d.fillStyle = isDuckling ? "#3e3726" : "#1f201b";
+    ctx2d.globalAlpha = 0.2;
+    ctx2d.fillStyle = isDuckling ? "#3e3624" : "#1c1f1a";
     ctx2d.beginPath();
-    ctx2d.ellipse(0, h * 0.55, r * 0.95, h * 0.48, 0, 0, Math.PI * 2);
+    ctx2d.ellipse(-r * 0.04, h * 0.52, r * 0.96, h * 0.44, 0, 0, Math.PI * 2);
+    ctx2d.fill();
+    ctx2d.globalAlpha = 0.13;
+    ctx2d.beginPath();
+    ctx2d.ellipse(r * 0.52, h * 0.72, r * 0.34, h * 0.24, 0, 0, Math.PI * 2);
     ctx2d.fill();
     ctx2d.restore();
 
-    // 2. Soft waterline contact shadow
+    // 2. Waterline contact shadow
     ctx2d.save();
-    ctx2d.globalAlpha = 0.28;
-    ctx2d.fillStyle = "#161914";
+    ctx2d.globalAlpha = 0.32;
+    ctx2d.fillStyle = "#141813";
     ctx2d.beginPath();
-    ctx2d.ellipse(0, h * 0.14, r * 1.05, h * 0.24, 0, 0, Math.PI * 2);
+    ctx2d.ellipse(0, h * 0.14, r * 1.06, h * 0.22, 0, 0, Math.PI * 2);
     ctx2d.fill();
     ctx2d.restore();
 
-    // 3. Body (photorealistic muted mallard / duckling tones)
-    const bodyGrad = ctx2d.createLinearGradient(0, -h * 0.7, 0, h * 0.25);
     if (isDuckling) {
-      bodyGrad.addColorStop(0, "#8f7b52");
-      bodyGrad.addColorStop(0.55, "#74623f");
-      bodyGrad.addColorStop(1, "#4e422b");
-    } else {
-      bodyGrad.addColorStop(0, "#5c5042");
-      bodyGrad.addColorStop(0.55, "#42392f");
-      bodyGrad.addColorStop(1, "#2a241e");
-    }
-    ctx2d.fillStyle = bodyGrad;
-    ctx2d.beginPath();
-    ctx2d.moveTo(-r * 1.05, -h * 0.12); // tail tip
-    ctx2d.quadraticCurveTo(-r * 0.45, -h * 0.65, r * 0.35, -h * 0.45); // back
-    ctx2d.quadraticCurveTo(r * 0.85, -h * 0.3, r * 0.82, h * 0.1); // chest
-    ctx2d.quadraticCurveTo(0, h * 0.22, -r * 0.88, h * 0.1); // waterline
-    ctx2d.closePath();
-    ctx2d.fill();
-
-    // Subtle wing highlight
-    if (!isDuckling) {
-      ctx2d.fillStyle = "rgba(145, 132, 114, 0.38)";
+      // --- Detailed downy duckling ---
+      const bodyGrad = ctx2d.createLinearGradient(0, -h * 0.65, 0, h * 0.22);
+      bodyGrad.addColorStop(0, "#b89f63");
+      bodyGrad.addColorStop(0.55, "#937c48");
+      bodyGrad.addColorStop(1, "#5c4d2d");
+      ctx2d.fillStyle = bodyGrad;
       ctx2d.beginPath();
-      ctx2d.ellipse(-r * 0.12, -h * 0.2, r * 0.48, h * 0.18, -0.08, 0, Math.PI * 2);
+      ctx2d.moveTo(-r * 0.98, -h * 0.1); // tail tuft
+      ctx2d.quadraticCurveTo(-r * 0.42, -h * 0.62, r * 0.28, -h * 0.44); // back
+      ctx2d.quadraticCurveTo(r * 0.8, -h * 0.28, r * 0.78, h * 0.1); // chest
+      ctx2d.quadraticCurveTo(0, h * 0.22, -r * 0.84, h * 0.1); // belly waterline
+      ctx2d.closePath();
+      ctx2d.fill();
+
+      // Soft dark-olive dorsal down patch
+      ctx2d.fillStyle = "rgba(74, 60, 34, 0.52)";
+      ctx2d.beginPath();
+      ctx2d.ellipse(-r * 0.16, -h * 0.3, r * 0.52, h * 0.2, -0.1, 0, Math.PI * 2);
+      ctx2d.fill();
+
+      // Smoothly joined neck + rounded head
+      const headGrad = ctx2d.createRadialGradient(r * 0.52, -h * 0.72, r * 0.05, r * 0.55, -h * 0.6, r * 0.44);
+      headGrad.addColorStop(0, "#cab274");
+      headGrad.addColorStop(0.7, "#a38b52");
+      headGrad.addColorStop(1, "#7b673b");
+      ctx2d.fillStyle = headGrad;
+      ctx2d.beginPath();
+      ctx2d.ellipse(r * 0.56, -h * 0.56, r * 0.36, h * 0.42, -0.08, 0, Math.PI * 2);
+      ctx2d.fill();
+
+      // Tiny dark cap on crown
+      ctx2d.fillStyle = "rgba(68, 54, 30, 0.55)";
+      ctx2d.beginPath();
+      ctx2d.ellipse(r * 0.52, -h * 0.85, r * 0.24, h * 0.13, -0.12, 0, Math.PI * 2);
+      ctx2d.fill();
+
+      // Rounded dusky-olive bill
+      ctx2d.fillStyle = "#594b30";
+      ctx2d.beginPath();
+      ctx2d.moveTo(r * 0.84, -h * 0.62);
+      ctx2d.quadraticCurveTo(r * 1.16, -h * 0.58, r * 1.14, -h * 0.48);
+      ctx2d.quadraticCurveTo(r * 0.98, -h * 0.43, r * 0.82, -h * 0.46);
+      ctx2d.closePath();
+      ctx2d.fill();
+
+      // Glossy dark eye + tiny glint
+      ctx2d.fillStyle = "#181510";
+      ctx2d.beginPath();
+      ctx2d.arc(r * 0.68, -h * 0.66, Math.max(0.75, r * 0.095), 0, Math.PI * 2);
+      ctx2d.fill();
+    } else {
+      // --- Detailed natural Giethoorn mallard mother duck ---
+      // Tail feathers (slightly upturned)
+      ctx2d.fillStyle = "#362e26";
+      ctx2d.beginPath();
+      ctx2d.moveTo(-r * 0.72, -h * 0.26);
+      ctx2d.lineTo(-r * 1.14, -h * 0.34);
+      ctx2d.lineTo(-r * 0.94, h * 0.02);
+      ctx2d.closePath();
+      ctx2d.fill();
+
+      // Pale tail-covert edge
+      ctx2d.fillStyle = "rgba(214, 204, 186, 0.48)";
+      ctx2d.beginPath();
+      ctx2d.moveTo(-r * 0.88, -h * 0.04);
+      ctx2d.lineTo(-r * 1.08, -h * 0.18);
+      ctx2d.lineTo(-r * 0.82, h * 0.08);
+      ctx2d.closePath();
+      ctx2d.fill();
+
+      // Main body plumage
+      const bodyGrad = ctx2d.createLinearGradient(0, -h * 0.68, 0, h * 0.24);
+      bodyGrad.addColorStop(0, "#6d5e4d");
+      bodyGrad.addColorStop(0.48, "#4d4236");
+      bodyGrad.addColorStop(1, "#2b251f");
+      ctx2d.fillStyle = bodyGrad;
+      ctx2d.beginPath();
+      ctx2d.moveTo(-r * 0.96, -h * 0.1);
+      ctx2d.quadraticCurveTo(-r * 0.42, -h * 0.66, r * 0.34, -h * 0.44);
+      ctx2d.quadraticCurveTo(r * 0.84, -h * 0.28, r * 0.82, h * 0.1);
+      ctx2d.quadraticCurveTo(0, h * 0.23, -r * 0.88, h * 0.1);
+      ctx2d.closePath();
+      ctx2d.fill();
+
+      // Warm chestnut breast tint
+      ctx2d.fillStyle = "rgba(116, 74, 52, 0.55)";
+      ctx2d.beginPath();
+      ctx2d.ellipse(r * 0.48, -h * 0.14, r * 0.32, h * 0.28, 0.2, 0, Math.PI * 2);
+      ctx2d.fill();
+
+      // Folded wing with layered feather highlight & dark edge
+      const wingGrad = ctx2d.createLinearGradient(-r * 0.6, -h * 0.45, r * 0.35, -h * 0.02);
+      wingGrad.addColorStop(0, "rgba(154, 140, 120, 0.58)");
+      wingGrad.addColorStop(0.65, "rgba(104, 92, 76, 0.45)");
+      wingGrad.addColorStop(1, "rgba(44, 38, 32, 0.5)");
+      ctx2d.fillStyle = wingGrad;
+      ctx2d.beginPath();
+      ctx2d.ellipse(-r * 0.14, -h * 0.22, r * 0.56, h * 0.21, -0.07, 0, Math.PI * 2);
+      ctx2d.fill();
+
+      // Graceful curved neck connecting chest to head
+      ctx2d.fillStyle = "#22362c";
+      ctx2d.beginPath();
+      ctx2d.moveTo(r * 0.38, -h * 0.3);
+      ctx2d.quadraticCurveTo(r * 0.44, -h * 0.62, r * 0.56, -h * 0.72);
+      ctx2d.lineTo(r * 0.76, -h * 0.58);
+      ctx2d.quadraticCurveTo(r * 0.72, -h * 0.3, r * 0.66, -h * 0.18);
+      ctx2d.closePath();
+      ctx2d.fill();
+
+      // Subtle white mallard neck collar
+      ctx2d.strokeStyle = "rgba(235, 232, 224, 0.72)";
+      ctx2d.lineWidth = Math.max(0.8, h * 0.08);
+      ctx2d.beginPath();
+      ctx2d.moveTo(r * 0.43, -h * 0.44);
+      ctx2d.quadraticCurveTo(r * 0.58, -h * 0.38, r * 0.71, -h * 0.42);
+      ctx2d.stroke();
+
+      // Rounded mallard head with subtle iridescent sheen
+      const headGrad = ctx2d.createRadialGradient(r * 0.62, -h * 0.86, r * 0.04, r * 0.64, -h * 0.76, r * 0.34);
+      headGrad.addColorStop(0, "#355a47");
+      headGrad.addColorStop(0.6, "#213a2e");
+      headGrad.addColorStop(1, "#16261f");
+      ctx2d.fillStyle = headGrad;
+      ctx2d.beginPath();
+      ctx2d.ellipse(r * 0.64, -h * 0.76, r * 0.28, h * 0.27, -0.08, 0, Math.PI * 2);
+      ctx2d.fill();
+
+      // Rounded two-tone muted olive-ochre bill
+      ctx2d.fillStyle = "#b0994d";
+      ctx2d.beginPath();
+      ctx2d.moveTo(r * 0.87, -h * 0.82);
+      ctx2d.quadraticCurveTo(r * 1.22, -h * 0.78, r * 1.24, -h * 0.66);
+      ctx2d.quadraticCurveTo(r * 1.06, -h * 0.58, r * 0.85, -h * 0.63);
+      ctx2d.closePath();
+      ctx2d.fill();
+      // Darker bill tip
+      ctx2d.fillStyle = "#5a4d28";
+      ctx2d.beginPath();
+      ctx2d.arc(r * 1.2, -h * 0.69, Math.max(0.7, r * 0.055), 0, Math.PI * 2);
+      ctx2d.fill();
+
+      // Glossy dark eye + pinpoint light catch
+      const eyeX = r * 0.73;
+      const eyeY = -h * 0.8;
+      const eyeR = Math.max(0.85, r * 0.068);
+      ctx2d.fillStyle = "#111210";
+      ctx2d.beginPath();
+      ctx2d.arc(eyeX, eyeY, eyeR, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.fillStyle = "rgba(255, 255, 255, 0.75)";
+      ctx2d.beginPath();
+      ctx2d.arc(eyeX + eyeR * 0.28, eyeY - eyeR * 0.28, eyeR * 0.35, 0, Math.PI * 2);
       ctx2d.fill();
     }
 
-    // 4. Neck & Head
-    ctx2d.fillStyle = isDuckling ? "#9a8559" : "#2b382f";
+    // 3. Delicate pale water meniscus glint right at waterline
+    ctx2d.strokeStyle = "rgba(232, 242, 236, 0.26)";
+    ctx2d.lineWidth = Math.max(0.65, h * 0.06);
     ctx2d.beginPath();
-    ctx2d.ellipse(r * 0.64, -h * 0.62, r * 0.34, h * 0.42, -0.12, 0, Math.PI * 2);
-    ctx2d.fill();
-
-    // Tiny beak
-    ctx2d.fillStyle = isDuckling ? "#5a4d34" : "#968249";
-    ctx2d.beginPath();
-    ctx2d.moveTo(r * 0.9, -h * 0.68);
-    ctx2d.lineTo(r * 1.24, -h * 0.56);
-    ctx2d.lineTo(r * 0.88, -h * 0.46);
-    ctx2d.closePath();
-    ctx2d.fill();
+    ctx2d.moveTo(-r * 0.76, h * 0.13);
+    ctx2d.quadraticCurveTo(0, h * 0.21, r * 0.74, h * 0.12);
+    ctx2d.stroke();
 
     ctx2d.restore();
   }
@@ -512,13 +638,12 @@ function createDucksOverlay(canvas, img, sim, { focusY = 0.74 } = {}) {
     const birds = sim.getBirds().sort((a, b) => a.y - b.y);
     for (const b of birds) {
       const [bx, by] = toPx(b.x, b.y);
-      if (by < -24 || by > rect.height + 24) continue;
-      // Exact size reference: original duck at y=0.664 was ~0.0085 of image width.
-      // Floor the MOTHER base size first so ducklings ALWAYS stay strictly 0.50x / 0.45x
-      // relative to the mother on every screen width (desktop, tablet, Android/iOS).
+      if (by < -32 || by > rect.height + 32) continue;
+      // Ducklings (~0.52x / 0.48x) match the original static duck size (~0.009 * pxPerImgU),
+      // and the mother duck is ~2x larger with gentle perspective scaling by depth.
       const depth = Math.max(0, Math.min(1, (b.y - 0.586) / 0.414));
       const persp = 0.88 + 0.52 * depth;
-      const motherBase = Math.max(8.0, 0.009 * pxPerImgU);
+      const motherBase = Math.max(15.5, 0.0175 * pxPerImgU);
       const lenPx = motherBase * persp * b.scale;
       drawBird(ctx, bx, by, lenPx, b.facing, b.isDuckling, b.bob);
     }
