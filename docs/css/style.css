@@ -798,6 +798,15 @@ body.is-lightbox-open {
   color: var(--text-main);
 }
 
+.secret-ducks-trigger {
+  display: inline-block;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  cursor: inherit;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* ---------- Pinned "Did You Know?" Tips Sidebar (Left column in RTL) ---------- */
 
 .tips-sidebar {

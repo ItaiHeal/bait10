@@ -2,6 +2,7 @@
 // + peaceful full-photo memorial lightbox when clicking the banner background.
 
 const IMG_SRC = "assets/images/header-banner.jpg";
+const IMG_NODUCK_SRC = "assets/images/header-banner-noduck.jpg";
 const MEMORIAL_CAPTION = "לזכרו האהוב של יונתן שחר";
 
 const VERT_SRC = `
@@ -25,6 +26,7 @@ uniform vec2 uImgSize;
 uniform float uFocusY;     // 0.74 for header banner cover-crop, -1.0 for full contain view
 uniform float uTime;
 uniform float uVignette;   // 1.0 in header banner (matches CSS gradient), 0.0 in lightbox
+uniform float uDuckCalm;   // 1.0 when original static duck is shown, 0.0 when animated ducks are active
 varying vec2 vScreen;
 
 float hash(vec2 p) {
@@ -90,6 +92,9 @@ void main() {
   if (mask > 0.002) {
     // Perspective depth: 0 at far wooden edge, 1 at bottom foreground
     float depth = clamp((uv.y - 0.586) / 0.414, 0.0, 1.0);
+    // Calm the tiny spot around the original static duck at (0.498, 0.664) when active
+    vec2 duckD = (uv - vec2(0.498, 0.664)) * vec2(1.0, 1.8);
+    float duckCalm = mix(1.0, smoothstep(0.012, 0.036, length(duckD)), uDuckCalm);
 
     // Perspective-foreshortened stream coordinate flowing gently toward viewer
     float perspY = 1.0 / (0.28 + depth * 0.72);
@@ -103,7 +108,7 @@ void main() {
     float ripple = sin(perspY * 14.0 + flow * 2.6 + n1 * 3.2) * 0.55 + n2 * 0.9;
 
     // Displacement grows gently with perspective depth & fades softly to 0 at banks
-    float strength = mask * mix(0.35, 1.0, depth);
+    float strength = mask * duckCalm * mix(0.35, 1.0, depth);
     vec2 disp = vec2(
       (n1 * 0.0042 + ripple * 0.0019) * strength,
       (ripple * 0.0016 + n2 * 0.0012) * strength
@@ -153,44 +158,53 @@ function canalRightEdge(y) {
   return 0.54 + (0.716 - 0.54) * t;
 }
 
-// Shared gentle swimming simulation for 1 mother duck + 2 trailing ducklings
+// Shared gentle swimming simulation for 1 mother duck + 2 continuously-steered ducklings
 function createDuckSimulation() {
   const state = {
-    x: 0.47,
-    y: 0.72,
-    vx: 0.008,
-    vy: 0.002,
-    heading: 0.2,
-    facing: 1, // +1 right, -1 left
-    targetX: 0.53,
-    targetY: 0.78,
+    x: 0.498,
+    y: 0.664,
+    vx: -0.006,
+    vy: 0.0025,
+    heading: 2.75,
+    facing: -1, // +1 right, -1 left
+    targetX: 0.42,
+    targetY: 0.74,
     pauseTimer: 0,
     waypointCount: 0,
-    trail: [],
+    ducklings: [
+      { x: 0.514, y: 0.658, vx: -0.005, vy: 0.002, facing: -1, followDist: 0.016, scale: 0.5, phase: 1.1, bobFreq: 3.3 },
+      { x: 0.528, y: 0.654, vx: -0.005, vy: 0.002, facing: -1, followDist: 0.014, scale: 0.45, phase: 2.7, bobFreq: 3.7 },
+    ],
     wakes: [],
     wakeAcc: 0,
     time: 0,
   };
 
-  // Seed initial trail behind mother so ducklings start naturally in formation
-  for (let i = 0; i < 60; i++) {
-    state.trail.push({
-      x: state.x - i * 0.00085,
-      y: state.y - i * 0.00018,
-      facing: 1,
-    });
+  function clampToCanal(obj) {
+    const safeY = Math.min(0.995, Math.max(0.615, obj.y));
+    const minX = canalLeftEdge(safeY) + 0.022;
+    const maxX = canalRightEdge(safeY) - 0.022;
+    if (obj.x < minX) {
+      obj.x = minX;
+      obj.vx = Math.abs(obj.vx) * 0.45;
+    } else if (obj.x > maxX) {
+      obj.x = maxX;
+      obj.vx = -Math.abs(obj.vx) * 0.45;
+    }
+    if (obj.y < 0.612) {
+      obj.y = 0.612;
+      obj.vy = Math.abs(obj.vy) * 0.45;
+    } else if (obj.y > 1.05) {
+      obj.y = 1.05;
+      obj.vy = -Math.abs(obj.vy) * 0.45;
+    }
   }
 
   function pickNextWaypoint() {
     state.waypointCount += 1;
     // Every 4th waypoint, gently drift below the bottom edge (below nav pills) and swim back in
     const dipBelow = state.waypointCount % 4 === 0;
-    let ty;
-    if (dipBelow) {
-      ty = 0.99 + Math.random() * 0.045;
-    } else {
-      ty = 0.635 + Math.random() * 0.225; // mostly visible in frame [0.635..0.86]
-    }
+    const ty = dipBelow ? 0.99 + Math.random() * 0.045 : 0.635 + Math.random() * 0.225;
     const clampedY = Math.min(0.99, Math.max(0.61, ty));
     const left = canalLeftEdge(clampedY) + 0.032;
     const right = canalRightEdge(clampedY) - 0.032;
@@ -198,21 +212,46 @@ function createDuckSimulation() {
     state.targetY = ty;
   }
 
+  function reset() {
+    state.x = 0.498;
+    state.y = 0.664;
+    state.vx = -0.006;
+    state.vy = 0.0025;
+    state.facing = -1;
+    state.targetX = 0.42;
+    state.targetY = 0.74;
+    state.pauseTimer = 0;
+    state.waypointCount = 0;
+    state.wakes.length = 0;
+    state.wakeAcc = 0;
+    state.ducklings[0].x = 0.514;
+    state.ducklings[0].y = 0.658;
+    state.ducklings[0].vx = -0.005;
+    state.ducklings[0].vy = 0.002;
+    state.ducklings[0].facing = -1;
+    state.ducklings[1].x = 0.528;
+    state.ducklings[1].y = 0.654;
+    state.ducklings[1].vx = -0.005;
+    state.ducklings[1].vy = 0.002;
+    state.ducklings[1].facing = -1;
+  }
+
   function step(dt) {
-    const clampedDt = Math.min(dt, 0.08);
+    const clampedDt = Math.min(dt, 0.06);
+    if (clampedDt <= 0) return;
     state.time += clampedDt;
 
     if (state.pauseTimer > 0) {
       state.pauseTimer -= clampedDt;
-      state.vx *= Math.pow(0.25, clampedDt);
-      state.vy *= Math.pow(0.25, clampedDt);
+      const damp = Math.pow(0.25, clampedDt);
+      state.vx *= damp;
+      state.vy *= damp;
     } else {
       const dx = state.targetX - state.x;
       const dy = state.targetY - state.y;
       const dist = Math.hypot(dx, dy);
 
       if (dist < 0.014) {
-        // Brief calm float before choosing next direction (shorter if dipped below edge)
         state.pauseTimer = state.y > 0.95 ? 0.6 + Math.random() * 0.8 : 1.0 + Math.random() * 2.2;
         pickNextWaypoint();
       } else {
@@ -227,25 +266,7 @@ function createDuckSimulation() {
 
     state.x += state.vx * clampedDt;
     state.y += state.vy * clampedDt;
-
-    // Softly keep inside canal banks
-    const safeY = Math.min(0.995, Math.max(0.615, state.y));
-    const minX = canalLeftEdge(safeY) + 0.022;
-    const maxX = canalRightEdge(safeY) - 0.022;
-    if (state.x < minX) {
-      state.x = minX;
-      state.vx = Math.abs(state.vx) * 0.5;
-    } else if (state.x > maxX) {
-      state.x = maxX;
-      state.vx = -Math.abs(state.vx) * 0.5;
-    }
-    if (state.y < 0.612) {
-      state.y = 0.612;
-      state.vy = Math.abs(state.vy) * 0.5;
-    } else if (state.y > 1.05) {
-      state.y = 1.05;
-      state.vy = -Math.abs(state.vy) * 0.5;
-    }
+    clampToCanal(state);
 
     const speed = Math.hypot(state.vx, state.vy);
     if (speed > 0.0012) {
@@ -255,11 +276,39 @@ function createDuckSimulation() {
       }
     }
 
-    // Record trail point when moved enough
-    const head = state.trail[0];
-    if (!head || Math.hypot(state.x - head.x, state.y - head.y) > 0.0014) {
-      state.trail.unshift({ x: state.x, y: state.y, facing: state.facing });
-      if (state.trail.length > 90) state.trail.pop();
+    // Continuous smooth steering for each trailing duckling (zero discrete jumps)
+    const t = state.time;
+    for (let i = 0; i < state.ducklings.length; i++) {
+      const d = state.ducklings[i];
+      const leader = i === 0 ? state : state.ducklings[i - 1];
+      const swayX = Math.sin(t * 1.35 + d.phase) * 0.0022;
+      const swayY = Math.cos(t * 1.15 + d.phase) * 0.0014;
+      const dx = leader.x + swayX - d.x;
+      const dy = leader.y + swayY - d.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > d.followDist) {
+        const pull = Math.min(0.0145, (dist - d.followDist) * 1.35 + 0.0025);
+        const desiredVx = (dx / dist) * pull;
+        const desiredVy = (dy / dist) * pull * 0.85;
+        const steer = 1 - Math.exp(-clampedDt * (2.5 - i * 0.3));
+        d.vx += (desiredVx - d.vx) * steer;
+        d.vy += (desiredVy - d.vy) * steer;
+      } else {
+        const damp = Math.pow(0.18, clampedDt);
+        d.vx *= damp;
+        d.vy *= damp;
+      }
+
+      d.x += d.vx * clampedDt;
+      d.y += d.vy * clampedDt;
+      clampToCanal(d);
+
+      if (Math.abs(d.vx) > 0.0016) {
+        d.facing = d.vx >= 0 ? 1 : -1;
+      } else if (Math.hypot(d.vx, d.vy) < 0.0008) {
+        d.facing = leader.facing;
+      }
     }
 
     // Emit subtle V-wake ripples behind moving mother duck
@@ -284,8 +333,6 @@ function createDuckSimulation() {
 
   function getBirds() {
     const t = state.time;
-    const d1 = state.trail[Math.min(14, state.trail.length - 1)] || state;
-    const d2 = state.trail[Math.min(26, state.trail.length - 1)] || state;
     return [
       {
         x: state.x,
@@ -295,26 +342,18 @@ function createDuckSimulation() {
         isDuckling: false,
         bob: Math.sin(t * 2.6) * 0.45,
       },
-      {
-        x: d1.x + Math.sin(t * 1.9 + 1.1) * 0.0018,
-        y: d1.y + Math.cos(t * 1.7) * 0.0012,
-        facing: d1.facing,
-        scale: 0.5,
+      ...state.ducklings.map((d) => ({
+        x: d.x,
+        y: d.y,
+        facing: d.facing,
+        scale: d.scale,
         isDuckling: true,
-        bob: Math.sin(t * 3.4 + 1.2) * 0.35,
-      },
-      {
-        x: d2.x + Math.sin(t * 2.1 + 2.7) * 0.0022,
-        y: d2.y + Math.cos(t * 1.5 + 1.8) * 0.0014,
-        facing: d2.facing,
-        scale: 0.45,
-        isDuckling: true,
-        bob: Math.sin(t * 3.7 + 2.5) * 0.35,
-      },
+        bob: Math.sin(t * d.bobFreq + d.phase) * 0.32,
+      })),
     ];
   }
 
-  return { step, getBirds, state };
+  return { step, getBirds, reset, state };
 }
 
 function createDucksOverlay(canvas, img, sim, { focusY = 0.74 } = {}) {
@@ -474,20 +513,28 @@ function createDucksOverlay(canvas, img, sim, { focusY = 0.74 } = {}) {
     for (const b of birds) {
       const [bx, by] = toPx(b.x, b.y);
       if (by < -24 || by > rect.height + 24) continue;
-      // Exact size reference: original duck at y=0.664 was ~0.0085 of image width
+      // Exact size reference: original duck at y=0.664 was ~0.0085 of image width.
+      // Floor the MOTHER base size first so ducklings ALWAYS stay strictly 0.50x / 0.45x
+      // relative to the mother on every screen width (desktop, tablet, Android/iOS).
       const depth = Math.max(0, Math.min(1, (b.y - 0.586) / 0.414));
       const persp = 0.88 + 0.52 * depth;
-      const lenPx = Math.max(5.5, 0.009 * pxPerImgU * persp * b.scale);
+      const motherBase = Math.max(8.0, 0.009 * pxPerImgU);
+      const lenPx = motherBase * persp * b.scale;
       drawBird(ctx, bx, by, lenPx, b.facing, b.isDuckling, b.bob);
     }
 
     ctx.restore();
   }
 
-  return { render };
+  function clear() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  return { render, clear };
 }
 
-function createWaterRenderer(canvas, img, { focusY = 0.74, vignette = true, onFrame = null } = {}) {
+function createWaterRenderer(canvas, img, { focusY = 0.74, vignette = true, duckCalm = true, onFrame = null } = {}) {
   const gl = canvas.getContext("webgl", {
     alpha: false,
     antialias: false,
@@ -542,11 +589,12 @@ function createWaterRenderer(canvas, img, { focusY = 0.74, vignette = true, onFr
   const uFocusY = gl.getUniformLocation(prog, "uFocusY");
   const uTime = gl.getUniformLocation(prog, "uTime");
   const uVignette = gl.getUniformLocation(prog, "uVignette");
+  const uDuckCalm = gl.getUniformLocation(prog, "uDuckCalm");
 
   gl.uniform2f(uImgSize, img.naturalWidth, img.naturalHeight);
   gl.uniform1f(uFocusY, focusY);
   gl.uniform1f(uVignette, vignette ? 1.0 : 0.0);
-
+  gl.uniform1f(uDuckCalm, duckCalm ? 1.0 : 0.0);
   let rafId = 0;
   let running = false;
   let visible = true;
@@ -618,9 +666,18 @@ function createWaterRenderer(canvas, img, { focusY = 0.74, vignette = true, onFr
   resize();
   start();
 
+  function setTexture(newImg, nextDuckCalm) {
+    if (!newImg || !newImg.complete || !newImg.naturalWidth) return;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, newImg);
+    gl.uniform2f(uImgSize, newImg.naturalWidth, newImg.naturalHeight);
+    gl.uniform1f(uDuckCalm, nextDuckCalm ? 1.0 : 0.0);
+  }
+
   return {
     pause() { stop(); },
     resume() { start(); },
+    setTexture,
     destroy() {
       stop();
       ro?.disconnect();
@@ -630,7 +687,7 @@ function createWaterRenderer(canvas, img, { focusY = 0.74, vignette = true, onFr
   };
 }
 
-function setupMemorialLightbox(header, loadedImg, reducedMotion, headerWater, duckSim) {
+function setupMemorialLightbox(header, getActiveImg, isDucksActive, reducedMotion, headerWater, duckSim) {
   let modal = null;
   let modalWater = null;
 
@@ -652,6 +709,9 @@ function setupMemorialLightbox(header, loadedImg, reducedMotion, headerWater, du
   function openLightbox() {
     if (modal) return;
     headerWater?.pause();
+    const ducksOn = isDucksActive();
+    const activeImg = getActiveImg();
+
     modal = document.createElement("div");
     modal.className = "banner-lightbox";
     modal.setAttribute("role", "dialog");
@@ -673,30 +733,31 @@ function setupMemorialLightbox(header, loadedImg, reducedMotion, headerWater, du
 
     const fullImg = document.createElement("img");
     fullImg.className = "banner-lightbox-img";
-    fullImg.src = IMG_SRC;
+    fullImg.src = ducksOn ? IMG_NODUCK_SRC : IMG_SRC;
     fullImg.alt = "חיטהורן - תמונת השער של האתר";
     media.appendChild(fullImg);
 
-    if (!reducedMotion && loadedImg && loadedImg.complete && loadedImg.naturalWidth > 0) {
+    if (!reducedMotion && activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
       const c = document.createElement("canvas");
       c.className = "banner-lightbox-water";
       c.setAttribute("aria-hidden", "true");
       media.appendChild(c);
 
-      const ducksCanvas = document.createElement("canvas");
-      ducksCanvas.className = "banner-lightbox-ducks";
-      ducksCanvas.setAttribute("aria-hidden", "true");
-      media.appendChild(ducksCanvas);
-
-      const ducksOverlay = duckSim
-        ? createDucksOverlay(ducksCanvas, loadedImg, duckSim, { focusY: -1.0 })
-        : null;
+      let ducksOverlay = null;
+      if (ducksOn && duckSim) {
+        const ducksCanvas = document.createElement("canvas");
+        ducksCanvas.className = "banner-lightbox-ducks";
+        ducksCanvas.setAttribute("aria-hidden", "true");
+        media.appendChild(ducksCanvas);
+        ducksOverlay = createDucksOverlay(ducksCanvas, activeImg, duckSim, { focusY: -1.0 });
+      }
 
       requestAnimationFrame(() => {
         if (!modal) return;
-        modalWater = createWaterRenderer(c, loadedImg, {
+        modalWater = createWaterRenderer(c, activeImg, {
           focusY: -1.0,
           vignette: false,
+          duckCalm: !ducksOn,
           onFrame: ducksOverlay
             ? (dt) => {
                 duckSim.step(dt);
@@ -716,7 +777,6 @@ function setupMemorialLightbox(header, loadedImg, reducedMotion, headerWater, du
     frame.appendChild(caption);
     modal.appendChild(frame);
 
-    // Click anywhere outside the image (or on the backdrop) to close
     modal.addEventListener("click", (e) => {
       if (e.target === modal) closeLightbox();
     });
@@ -729,10 +789,44 @@ function setupMemorialLightbox(header, loadedImg, reducedMotion, headerWater, du
 
   header.classList.add("is-expandable");
   header.addEventListener("click", (e) => {
-    // Only open when clicking the scenic banner itself, never logo/buttons/nav pills
     if (e.target.closest("a, button, nav, .site-nav, .site-logo-link, .header-home-chip, .stream-player")) return;
     openLightbox();
   });
+}
+
+function wireSecretCopyrightTrigger(onToggle) {
+  const copyrightEl = document.querySelector(".site-footer .copyright");
+  if (!copyrightEl || copyrightEl.querySelector(".secret-ducks-trigger")) return;
+
+  const text = copyrightEl.textContent || "";
+  const idx = text.lastIndexOf("©");
+  if (idx === -1) return;
+
+  const before = text.slice(0, idx);
+  const after = text.slice(idx + 1);
+  copyrightEl.textContent = "";
+  copyrightEl.appendChild(document.createTextNode(before));
+
+  const trigger = document.createElement("span");
+  trigger.className = "secret-ducks-trigger";
+  trigger.setAttribute("role", "button");
+  trigger.setAttribute("tabindex", "0");
+  trigger.setAttribute("aria-pressed", "false");
+  trigger.textContent = "©";
+
+  const activate = (e) => {
+    e.preventDefault();
+    const nextState = onToggle();
+    trigger.setAttribute("aria-pressed", String(Boolean(nextState)));
+  };
+
+  trigger.addEventListener("click", activate);
+  trigger.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") activate(e);
+  });
+
+  copyrightEl.appendChild(trigger);
+  if (after) copyrightEl.appendChild(document.createTextNode(after));
 }
 
 export function initHeaderWater() {
@@ -743,9 +837,47 @@ export function initHeaderWater() {
   const img = new Image();
   img.decoding = "async";
 
+  let noduckImg = null;
+  let ducksActive = false;
+  let ducksReady = false;
+  let headerWater = null;
+  let ducksOverlay = null;
+  const duckSim = !reducedMotion ? createDuckSimulation() : null;
+
+  function loadNoDuckImage(cb) {
+    if (noduckImg && noduckImg.complete && noduckImg.naturalWidth > 0) {
+      cb(noduckImg);
+      return;
+    }
+    if (!noduckImg) {
+      noduckImg = new Image();
+      noduckImg.decoding = "async";
+      noduckImg.src = IMG_NODUCK_SRC;
+    }
+    noduckImg.addEventListener("load", () => cb(noduckImg), { once: true });
+  }
+
+  function toggleDucks() {
+    if (reducedMotion || !headerWater || !duckSim) return false;
+    ducksActive = !ducksActive;
+    if (ducksActive) {
+      ducksReady = false;
+      duckSim.reset();
+      loadNoDuckImage((cleanImg) => {
+        if (!ducksActive) return;
+        headerWater.setTexture(cleanImg, false);
+        ducksReady = true;
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      ducksReady = false;
+      headerWater.setTexture(img, true);
+      ducksOverlay?.clear();
+    }
+    return ducksActive;
+  }
+
   img.onload = () => {
-    let headerWater = null;
-    const duckSim = !reducedMotion ? createDuckSimulation() : null;
     if (!reducedMotion) {
       const canvas = document.createElement("canvas");
       canvas.className = "header-water-canvas";
@@ -757,30 +889,40 @@ export function initHeaderWater() {
       ducksCanvas.setAttribute("aria-hidden", "true");
       header.insertBefore(ducksCanvas, canvas.nextSibling);
 
-      const ducksOverlay = createDucksOverlay(ducksCanvas, img, duckSim, { focusY: 0.74 });
+      ducksOverlay = createDucksOverlay(ducksCanvas, img, duckSim, { focusY: 0.74 });
 
       headerWater = createWaterRenderer(canvas, img, {
         focusY: 0.74,
         vignette: true,
-        onFrame: ducksOverlay
-          ? (dt) => {
-              duckSim.step(dt);
-              ducksOverlay.render();
-            }
-          : null,
+        duckCalm: true,
+        onFrame: (dt) => {
+          if (!ducksActive || !ducksReady) return;
+          duckSim.step(dt);
+          ducksOverlay?.render();
+        },
       });
       if (headerWater) {
         requestAnimationFrame(() => canvas.classList.add("is-ready"));
       } else {
         canvas.remove();
         ducksCanvas.remove();
+        ducksOverlay = null;
       }
     }
-    setupMemorialLightbox(header, img, reducedMotion, headerWater, duckSim);
+
+    wireSecretCopyrightTrigger(toggleDucks);
+    setupMemorialLightbox(
+      header,
+      () => (ducksActive && noduckImg && noduckImg.complete ? noduckImg : img),
+      () => ducksActive,
+      reducedMotion,
+      headerWater,
+      duckSim
+    );
   };
 
   img.onerror = () => {
-    setupMemorialLightbox(header, null, true, null);
+    setupMemorialLightbox(header, () => null, () => false, true, null, null);
   };
   img.src = IMG_SRC;
 }
