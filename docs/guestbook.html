@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Tinos:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=6" />
+  <link rel="stylesheet" href="css/style.css?v=7" />
 </head>
 <body>
   <div class="site-shell">
@@ -39,45 +39,51 @@
         <h1>ספר אורחים למבקרי האתר</h1>
       </div>
 
-      <section class="memorial-card">
-        <h2>לזכרו של יונתן שחר ז"ל</h2>
-        <p>
-          את אתר הספר <strong>"איך לבנות בלי לטעות"</strong> השלים מהנדס הבניין יונתן שחר ימים ספורים לפני לכתו, מתוך רצון לחלוק את הניסיון הרב שצבר לאורך השנים ולתת את הספר <strong>בחינם</strong> לכל מי שבונה או משפץ את ביתו.
-        </p>
-        <p>
-          האתר שוחזר ונשמר ברשת כדי שהידע שלו ימשיך לעזור לבונים ולדיירים גם היום.
-        </p>
-      </section>
+      <div class="gb-top-grid">
+        <div id="gb-compose-col" class="gb-compose-col">
+          <section class="memorial-card">
+            <h2>לזכרו של יונתן שחר ז"ל</h2>
+            <p>
+              את אתר הספר <strong>"איך לבנות בלי לטעות"</strong> השלים מהנדס הבניין יונתן שחר ימים ספורים לפני לכתו, מתוך רצון לחלוק את הניסיון הרב שצבר לאורך השנים ולתת את הספר <strong>בחינם</strong> לכל מי שבונה או משפץ את ביתו.
+            </p>
+            <p>
+              האתר שוחזר ונשמר ברשת כדי שהידע שלו ימשיך לעזור לבונים ולדיירים גם היום.
+            </p>
+          </section>
 
-      <section class="guestbook-box" aria-labelledby="gb-form-title">
-        <h3 id="gb-form-title">כתבו הודעה בספר האורחים</h3>
-        <p class="gb-intro">
-          האתר עזר לכם בבנייה או בשיפוץ? נשמח מאוד לשמוע שהספר של אבא המשיך לעזור למשפחות נוספות לעבור את תהליך הבנייה בשקט ובביטחון.
-        </p>
+          <section class="guestbook-box" aria-labelledby="gb-form-title">
+            <h3 id="gb-form-title">כתבו הודעה בספר האורחים</h3>
+            <p class="gb-intro">
+              האתר עזר לכם בבנייה או בשיפוץ? נשמח מאוד לשמוע שהספר של אבא המשיך לעזור למשפחות נוספות לעבור את תהליך הבנייה בשקט ובביטחון.
+            </p>
 
-        <form id="guestbook-form" class="gb-form">
-          <div class="gb-field">
-            <label for="gb-name">שם</label>
-            <input id="gb-name" name="name" type="text" required maxlength="80" placeholder="השם שלכם" autocomplete="name" />
-          </div>
-          <div class="gb-field">
-            <label for="gb-message">הודעה</label>
-            <textarea id="gb-message" name="message" rows="4" required maxlength="2000" placeholder="כתבו כמה מילים..."></textarea>
-          </div>
-          <div class="gb-actions">
-            <button id="gb-submit" class="tool-btn tool-btn--primary" type="submit">שליחת הודעה</button>
-            <a class="gb-direct-link" href="https://docs.google.com/forms/d/e/1FAIpQLSc8YItSA6d5QXDh9b_6x2s-j7Ymod6GCkDDUoODwf_YHMObRQ/viewform" target="_blank" rel="noopener">פתיחת הטופס בחלון נפרד</a>
-          </div>
-          <div id="gb-feedback" class="gb-feedback" role="status" aria-live="polite" hidden></div>
-        </form>
-      </section>
-
-      <section class="gb-wall" aria-labelledby="gb-wall-title">
-        <h3 id="gb-wall-title">הודעות מבקרים</h3>
-        <div id="gb-entries" class="gb-entries">
-          <p class="gb-empty">טוען הודעות...</p>
+            <form id="guestbook-form" class="gb-form">
+              <div class="gb-field">
+                <label for="gb-name">שם</label>
+                <input id="gb-name" name="name" type="text" required maxlength="80" placeholder="השם שלכם" autocomplete="name" />
+              </div>
+              <div class="gb-field">
+                <label for="gb-message">הודעה</label>
+                <textarea id="gb-message" name="message" rows="4" required maxlength="2000" placeholder="כתבו כמה מילים..."></textarea>
+              </div>
+              <div class="gb-actions">
+                <button id="gb-submit" class="tool-btn tool-btn--primary" type="submit">שליחת הודעה</button>
+                <a class="gb-direct-link" href="https://docs.google.com/forms/d/e/1FAIpQLSc8YItSA6d5QXDh9b_6x2s-j7Ymod6GCkDDUoODwf_YHMObRQ/viewform" target="_blank" rel="noopener">פתיחת הטופס בחלון נפרד</a>
+              </div>
+              <div id="gb-feedback" class="gb-feedback" role="status" aria-live="polite" hidden></div>
+            </form>
+          </section>
         </div>
-      </section>
+
+        <section id="gb-wall" class="gb-wall" aria-labelledby="gb-wall-title">
+          <h3 id="gb-wall-title">הודעות מבקרים</h3>
+          <div id="gb-entries" class="gb-entries">
+            <p class="gb-empty">טוען הודעות...</p>
+          </div>
+        </section>
+      </div>
+
+      <div id="gb-entries-overflow" class="gb-entries-overflow" hidden></div>
     </main>
 
     <footer class="site-footer">
@@ -87,6 +93,6 @@
     </footer>
   </div>
 
-  <script type="module" src="js/guestbook.js?v=2"></script>
+  <script type="module" src="js/guestbook.js?v=3"></script>
 </body>
 </html>

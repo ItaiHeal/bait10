@@ -17,7 +17,11 @@ const nameInput = document.getElementById("gb-name");
 const msgInput = document.getElementById("gb-message");
 const submitBtn = document.getElementById("gb-submit");
 const feedbackEl = document.getElementById("gb-feedback");
+const composeCol = document.getElementById("gb-compose-col");
+const wallEl = document.getElementById("gb-wall");
 const entriesRoot = document.getElementById("gb-entries");
+const overflowRoot = document.getElementById("gb-entries-overflow");
+let allCards = [];
 
 /** RFC-4180 CSV parser supporting quoted fields, escaped quotes, and embedded newlines. */
 function parseCSV(text) {
@@ -110,11 +114,65 @@ function createEntryCard({ name, message, dateText }) {
 function showEmptyState() {
   if (!entriesRoot) return;
   entriesRoot.innerHTML = "";
+  if (overflowRoot) {
+    overflowRoot.innerHTML = "";
+    overflowRoot.hidden = true;
+  }
   const empty = document.createElement("p");
   empty.className = "gb-empty";
   empty.textContent = "היו הראשונים לכתוב הודעה בספר האורחים.";
   entriesRoot.appendChild(empty);
 }
+
+function layoutEntries() {
+  if (!entriesRoot) return;
+  if (!allCards.length) {
+    showEmptyState();
+    return;
+  }
+
+  entriesRoot.innerHTML = "";
+  if (overflowRoot) {
+    overflowRoot.innerHTML = "";
+    overflowRoot.hidden = true;
+  }
+
+  const isDesktop = window.innerWidth > 900 && composeCol && wallEl && overflowRoot;
+  if (!isDesktop) {
+    for (const card of allCards) entriesRoot.appendChild(card);
+    return;
+  }
+
+  const targetHeight = composeCol.offsetHeight;
+  let overflowStart = allCards.length;
+
+  for (let i = 0; i < allCards.length; i++) {
+    entriesRoot.appendChild(allCards[i]);
+    if (i > 0 && wallEl.offsetHeight > targetHeight) {
+      entriesRoot.removeChild(allCards[i]);
+      overflowStart = i;
+      break;
+    }
+  }
+
+  if (overflowStart < allCards.length) {
+    for (let i = overflowStart; i < allCards.length; i++) {
+      overflowRoot.appendChild(allCards[i]);
+    }
+    overflowRoot.hidden = false;
+  }
+}
+
+let layoutRaf = 0;
+function scheduleLayout() {
+  cancelAnimationFrame(layoutRaf);
+  layoutRaf = requestAnimationFrame(layoutEntries);
+}
+
+if (typeof ResizeObserver !== "undefined" && composeCol) {
+  new ResizeObserver(scheduleLayout).observe(composeCol);
+}
+window.addEventListener("resize", scheduleLayout);
 
 async function loadMessages() {
   if (!entriesRoot) return;
@@ -136,21 +194,14 @@ async function loadMessages() {
       .filter((e) => !e.hidden && e.name && e.message)
       .reverse(); // newest first
 
-    entriesRoot.innerHTML = "";
-    if (!entries.length) {
-      showEmptyState();
-      return;
-    }
-
-    for (const entry of entries) {
-      entriesRoot.appendChild(
-        createEntryCard({
-          name: entry.name,
-          message: entry.message,
-          dateText: formatDate(entry.timestamp),
-        })
-      );
-    }
+    allCards = entries.map((entry) =>
+      createEntryCard({
+        name: entry.name,
+        message: entry.message,
+        dateText: formatDate(entry.timestamp),
+      })
+    );
+    layoutEntries();
   } catch (err) {
     console.error("Failed loading guestbook messages:", err);
     entriesRoot.innerHTML = `<p class="gb-empty">לא ניתן לטעון את ההודעות כרגע. נסו לרענן את העמוד.</p>`;
@@ -188,9 +239,8 @@ async function flushPendingSubmit({ silent = false } = {}) {
   } catch (err) {
     console.error("Guestbook submit error:", err);
     if (!silent) {
-      current.card?.remove();
-      if (entriesRoot && !entriesRoot.children.length) showEmptyState();
-      feedbackEl.className = "gb-feedback gb-feedback--err";
+      allCards = allCards.filter((c) => c !== current.card);
+      layoutEntries();
       feedbackEl.textContent = "אירעה שגיאה בשליחה. נסו שוב או השתמשו בקישור הישיר לטופס למטה.";
       feedbackEl.hidden = false;
     }
@@ -214,11 +264,8 @@ if (form) {
       day: "numeric",
     });
     const card = createEntryCard({ name, message, dateText: todayText });
-    if (entriesRoot) {
-      const empty = entriesRoot.querySelector(".gb-empty");
-      if (empty) empty.remove();
-      entriesRoot.prepend(card);
-    }
+    allCards.unshift(card);
+    layoutEntries();
 
     form.reset();
 
@@ -245,8 +292,8 @@ if (form) {
       if (!pendingSubmit || pendingSubmit.intervalId !== intervalId) return;
       clearInterval(intervalId);
       pendingSubmit = null;
-      card.remove();
-      if (entriesRoot && !entriesRoot.children.length) showEmptyState();
+      allCards = allCards.filter((c) => c !== card);
+      layoutEntries();
       nameInput.value = name;
       msgInput.value = message;
       feedbackEl.className = "gb-feedback gb-feedback--ok";
