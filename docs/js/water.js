@@ -366,7 +366,7 @@ function setupMemorialLightbox(header, loadedImg, reducedMotion, headerWater) {
   header.classList.add("is-expandable");
   header.addEventListener("click", (e) => {
     // Only open when clicking the scenic banner itself, never logo/buttons/nav pills
-    if (e.target.closest("a, button, nav, .site-nav, .site-logo-link, .header-home-chip")) return;
+    if (e.target.closest("a, button, nav, .site-nav, .site-logo-link, .header-home-chip, .stream-player")) return;
     openLightbox();
   });
 }

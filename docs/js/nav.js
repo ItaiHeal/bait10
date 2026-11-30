@@ -1,5 +1,6 @@
 import { NAV_GROUPS, chapterMatchesQuery, normalizeSearchQuery } from "./chapters.js";
 import { initHeaderWater } from "./water.js";
+import { initStreamAudio } from "./stream-audio.js";
 
 /**
  * Renders the faithful color-coded RTL pill navigation bar inside #site-nav,
@@ -8,6 +9,7 @@ import { initHeaderWater } from "./water.js";
  */
 export function initNavigation(activeSlug = null, activePage = "home") {
   initHeaderWater();
+  initStreamAudio();
   const navRoot = document.getElementById("site-nav");
   if (!navRoot) return;
 

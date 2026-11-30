@@ -241,17 +241,31 @@ body.is-lightbox-open {
   height: 82px;
 }
 
+.header-left-stack {
+  position: absolute;
+  left: 8px;
+  bottom: 64px;
+  z-index: 6;
+  width: calc((100% - 51px) / 8);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .header-home-chip {
+  width: 100%;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.92);
   color: var(--teal-dark);
   text-decoration: none;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 700;
+  white-space: nowrap;
   box-shadow: var(--shadow-sm);
   transition: background 0.15s ease, transform 0.15s ease;
 }
@@ -259,6 +273,71 @@ body.is-lightbox-open {
 .header-home-chip:hover {
   background: #ffffff;
   transform: translateY(-1px);
+}
+
+.stream-player {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--teal-dark);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stream-player.is-playing {
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(44, 155, 134, 0.55), var(--shadow-sm);
+}
+
+.stream-toggle-btn,
+.stream-next-btn {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease;
+}
+
+.stream-toggle-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 5px;
+  padding: 5px 8px 5px 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.stream-play-icon {
+  font-size: 0.68rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.stream-track-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stream-next-btn {
+  flex: 0 0 26px;
+  border-right: 1px solid rgba(47, 102, 102, 0.18);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.stream-toggle-btn:hover,
+.stream-next-btn:hover {
+  background: rgba(47, 102, 102, 0.1);
 }
 
 /* ---------- Color-Coded RTL Pill Navigation ---------- */
@@ -1560,6 +1639,14 @@ body.is-lightbox-open {
 
   .gb-entries-overflow {
     display: none;
+  }
+
+  .header-left-stack {
+    left: 12px;
+    top: 10px;
+    bottom: auto;
+    width: auto;
+    min-width: 128px;
   }
 
   .section-title-bar {
