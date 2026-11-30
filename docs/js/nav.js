@@ -1,6 +1,24 @@
 import { NAV_GROUPS, chapterMatchesQuery, normalizeSearchQuery } from "./chapters.js";
 import { initHeaderWater } from "./water.js";
 import { initStreamAudio } from "./stream-audio.js";
+import { initRouter } from "./router.js";
+
+let navBuilt = false;
+let navController = null;
+
+export function updateNavigationState(activeSlug = null, activePage = "home") {
+  const header = document.querySelector(".site-header");
+  if (header) {
+    header.classList.toggle("site-header--compact", activePage !== "home");
+    const homeChip = header.querySelector(".header-home-chip");
+    if (homeChip) {
+      homeChip.hidden = activePage === "home";
+    }
+  }
+  if (navController) {
+    navController.setActive(activeSlug, activePage);
+  }
+}
 
 /**
  * Renders the faithful color-coded RTL pill navigation bar inside #site-nav,
@@ -8,11 +26,17 @@ import { initStreamAudio } from "./stream-audio.js";
  * and a clean mobile accordion menu.
  */
 export function initNavigation(activeSlug = null, activePage = "home") {
+  window.__bait10ShellReady = true;
   initHeaderWater();
   initStreamAudio();
+  initRouter();
+  if (navBuilt) {
+    updateNavigationState(activeSlug, activePage);
+    return;
+  }
   const navRoot = document.getElementById("site-nav");
   if (!navRoot) return;
-
+  navBuilt = true;
   // Mobile toggle button
   const mobileBar = document.createElement("div");
   mobileBar.className = "mobile-nav-bar";
@@ -191,4 +215,46 @@ export function initNavigation(activeSlug = null, activePage = "home") {
       closeAll();
     }
   });
+
+  navController = {
+    setActive(slug, page) {
+      closeAll();
+      ul.classList.remove("is-mobile-open");
+      toggleBtn.setAttribute("aria-expanded", "false");
+      if (mSearchInput.value) {
+        mSearchInput.value = "";
+        renderMobileSearch("");
+      }
+
+      const items = ul.querySelectorAll(":scope > .pill-item");
+      items.forEach((li, idx) => {
+        const group = NAV_GROUPS[idx];
+        if (!group) return;
+        const isGroupActive =
+          (group.id === "guestbook" && page === "guestbook") ||
+          group.chapters.some((c) => c.slug === slug);
+        li.classList.toggle("is-active", isGroupActive);
+
+        const directLink = li.querySelector(":scope > a.pill-btn");
+        if (directLink) {
+          const isCurrent =
+            (group.id === "guestbook" && page === "guestbook") ||
+            (group.directChapter && group.chapters[0]?.slug === slug);
+          if (isCurrent) directLink.setAttribute("aria-current", "page");
+          else directLink.removeAttribute("aria-current");
+        }
+
+        const sublinks = li.querySelectorAll(".pill-sublink");
+        sublinks.forEach((subA, sIdx) => {
+          const ch = group.chapters[sIdx];
+          const isCur = !!ch && ch.slug === slug;
+          subA.classList.toggle("is-current", isCur);
+          if (isCur) subA.setAttribute("aria-current", "page");
+          else subA.removeAttribute("aria-current");
+        });
+      });
+    },
+  };
+
+  updateNavigationState(activeSlug, activePage);
 }

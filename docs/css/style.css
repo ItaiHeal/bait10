@@ -275,6 +275,10 @@ body.is-lightbox-open {
   transform: translateY(-1px);
 }
 
+.header-home-chip[hidden] {
+  display: none;
+}
+
 .stream-player {
   width: 100%;
   display: flex;
@@ -318,6 +322,14 @@ body.is-lightbox-open {
   font-size: 0.68rem;
   line-height: 1;
   flex-shrink: 0;
+}
+
+.stream-speaker-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
 }
 
 .stream-track-label {
@@ -1638,6 +1650,11 @@ body.is-lightbox-open {
   }
 
   .gb-entries-overflow {
+    display: none;
+  }
+
+  .guestbook-main .section-title-bar,
+  .guestbook-main .memorial-card {
     display: none;
   }
 

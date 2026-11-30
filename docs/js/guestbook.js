@@ -1,6 +1,5 @@
 import { initNavigation } from "./nav.js";
-
-initNavigation(null, "guestbook");
+import { registerActiveCleanup } from "./router.js";
 
 const FORM_ACTION =
   "https://docs.google.com/forms/d/e/1FAIpQLSc8YItSA6d5QXDh9b_6x2s-j7Ymod6GCkDDUoODwf_YHMObRQ/formResponse";
@@ -11,17 +10,6 @@ const SHEET_CSV_URL =
 
 const HIDDEN_VALUES = new Set(["לא", "x", "✗", "false", "0", "no", "n", "hide", "hidden", "הסתר", "נמחק"]);
 const UNDO_SECONDS = 30;
-
-const form = document.getElementById("guestbook-form");
-const nameInput = document.getElementById("gb-name");
-const msgInput = document.getElementById("gb-message");
-const submitBtn = document.getElementById("gb-submit");
-const feedbackEl = document.getElementById("gb-feedback");
-const composeCol = document.getElementById("gb-compose-col");
-const wallEl = document.getElementById("gb-wall");
-const entriesRoot = document.getElementById("gb-entries");
-const overflowRoot = document.getElementById("gb-entries-overflow");
-let allCards = [];
 
 /** RFC-4180 CSV parser supporting quoted fields, escaped quotes, and embedded newlines. */
 function parseCSV(text) {
@@ -111,6 +99,18 @@ function createEntryCard({ name, message, dateText }) {
   return card;
 }
 
+export function mountGuestbook() {
+  const form = document.getElementById("guestbook-form");
+  const nameInput = document.getElementById("gb-name");
+  const msgInput = document.getElementById("gb-message");
+  const feedbackEl = document.getElementById("gb-feedback");
+  const composeCol = document.getElementById("gb-compose-col");
+  const wallEl = document.getElementById("gb-wall");
+  const entriesRoot = document.getElementById("gb-entries");
+  const overflowRoot = document.getElementById("gb-entries-overflow");
+  let allCards = [];
+  let disposed = false;
+
 function showEmptyState() {
   if (!entriesRoot) return;
   entriesRoot.innerHTML = "";
@@ -125,7 +125,7 @@ function showEmptyState() {
 }
 
 function layoutEntries() {
-  if (!entriesRoot) return;
+  if (disposed || !entriesRoot) return;
   if (!allCards.length) {
     showEmptyState();
     return;
@@ -169,11 +169,10 @@ function scheduleLayout() {
   layoutRaf = requestAnimationFrame(layoutEntries);
 }
 
-if (typeof ResizeObserver !== "undefined" && composeCol) {
-  new ResizeObserver(scheduleLayout).observe(composeCol);
-}
+const composeObserver =
+  typeof ResizeObserver !== "undefined" && composeCol ? new ResizeObserver(scheduleLayout) : null;
+composeObserver?.observe(composeCol);
 window.addEventListener("resize", scheduleLayout);
-
 async function loadMessages() {
   if (!entriesRoot) return;
   try {
@@ -304,13 +303,29 @@ if (form) {
   });
 }
 
-window.addEventListener("pagehide", () => {
+function onPageHide() {
   if (pendingSubmit) {
     const { name, message, intervalId } = pendingSubmit;
     pendingSubmit = null;
     clearInterval(intervalId);
     postToGoogleForm(name, message);
   }
-});
+}
+window.addEventListener("pagehide", onPageHide);
 
 loadMessages();
+
+return () => {
+  disposed = true;
+  cancelAnimationFrame(layoutRaf);
+  composeObserver?.disconnect();
+  window.removeEventListener("resize", scheduleLayout);
+  window.removeEventListener("pagehide", onPageHide);
+  onPageHide();
+};
+}
+
+if (!window.__bait10ShellReady) {
+  initNavigation(null, "guestbook");
+  registerActiveCleanup(mountGuestbook());
+}

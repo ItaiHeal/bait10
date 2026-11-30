@@ -1,20 +1,20 @@
 import * as pdfjsLib from "../vendor/pdfjs/pdf.min.mjs";
 import { NAV_GROUPS, ALL_CHAPTERS, getChapterBySlug } from "./chapters.js";
 import { initNavigation } from "./nav.js";
+import { registerActiveCleanup } from "./router.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   "../vendor/pdfjs/pdf.worker.min.mjs",
   import.meta.url
 ).href;
 
-const params = new URLSearchParams(window.location.search);
-const requestedSlug = params.get("chapter") || ALL_CHAPTERS[0].slug;
-const info = getChapterBySlug(requestedSlug) || getChapterBySlug(ALL_CHAPTERS[0].slug);
-const { chapter, prev, next } = info;
-
-// Initialize top pill navigation highlighting current chapter
-initNavigation(chapter.slug, "reader");
-
+export function mountReader() {
+  const params = new URLSearchParams(window.location.search);
+  const requestedSlug = params.get("chapter") || ALL_CHAPTERS[0].slug;
+  const info = getChapterBySlug(requestedSlug) || getChapterBySlug(ALL_CHAPTERS[0].slug);
+  const { chapter, prev, next } = info;
+  let disposed = false;
+  let loadingTask = null;
 // Populate title & metadata
 document.title = `${chapter.title} | איך לבנות בלי לטעות - יונתן שחר`;
 const badgeEl = document.getElementById("reader-cat-badge");
@@ -150,6 +150,7 @@ function sizeSlot(slot, targetWidth) {
 }
 
 async function renderPage(slot) {
+  if (disposed || !pdfDoc) return;
   const targetWidth = getTargetSheetWidth();
   if (slot.rendering) return;
   if (slot.renderedWidth === targetWidth && slot.canvas) return;
@@ -171,8 +172,8 @@ async function renderPage(slot) {
 
     const ctx = canvas.getContext("2d", { alpha: false });
     await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
+    if (disposed) return;
 
-    // Swap cleanly into the sheet
     slot.sheet.innerHTML = "";
     slot.sheet.appendChild(canvas);
     slot.sheet.style.width = `${targetWidth}px`;
@@ -277,23 +278,27 @@ window.addEventListener("resize", scheduleRelayout);
 async function loadBook() {
   try {
     bookStatusTextEl.textContent = `טוען את הפרק "${chapter.title}"...`;
-    const loadingTask = pdfjsLib.getDocument({
+    loadingTask = pdfjsLib.getDocument({
       url: chapter.file,
       cMapPacked: true,
     });
 
     loadingTask.onProgress = ({ loaded, total }) => {
+      if (disposed) return;
       if (total && total > 0) {
         const pct = Math.min(100, Math.round((loaded / total) * 100));
         bookStatusTextEl.textContent = `טוען את הפרק "${chapter.title}" (${pct}%)...`;
       }
     };
 
-    pdfDoc = await loadingTask.promise;
+    const doc = await loadingTask.promise;
+    if (disposed) {
+      doc.destroy();
+      return;
+    }
+    pdfDoc = doc;
     numPages = pdfDoc.numPages;
     updateStatusPill();
-
-    // Measure page 1 first so placeholders match the real paper aspect ratio
     const firstPage = await pdfDoc.getPage(1);
     const defaultVp = firstPage.getViewport({ scale: 1 });
     const targetWidth = getTargetSheetWidth();
@@ -347,6 +352,7 @@ async function loadBook() {
 
     setupObservers();
   } catch (err) {
+    if (disposed) return;
     console.error("Error loading PDF:", err);
     statusPillEl.textContent = "שגיאה בטעינה";
     bookStatusEl.hidden = false;
@@ -359,3 +365,23 @@ async function loadBook() {
 }
 
 loadBook();
+
+return () => {
+  disposed = true;
+  clearTimeout(relayoutTimer);
+  window.removeEventListener("resize", scheduleRelayout);
+  renderObserver?.disconnect();
+  activePageObserver?.disconnect();
+  loadingTask?.destroy?.();
+  pdfDoc?.destroy?.();
+  pdfDoc = null;
+};
+}
+
+if (!window.__bait10ShellReady) {
+  const params = new URLSearchParams(window.location.search);
+  const req = params.get("chapter") || ALL_CHAPTERS[0].slug;
+  const info = getChapterBySlug(req) || getChapterBySlug(ALL_CHAPTERS[0].slug);
+  initNavigation(info.chapter.slug, "reader");
+  registerActiveCleanup(mountReader());
+}

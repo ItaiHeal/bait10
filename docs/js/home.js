@@ -1,18 +1,30 @@
 import { NAV_GROUPS, TIP_CARDS, chapterMatchesQuery, normalizeSearchQuery } from "./chapters.js";
 import { initNavigation } from "./nav.js";
+import { registerActiveCleanup } from "./router.js";
 
-initNavigation(null, "home");
+const RED_PIN_SVG = `
+<svg class="tip-pin-svg" viewBox="0 0 36 38" width="32" height="34" aria-hidden="true">
+  <ellipse cx="21" cy="31" rx="8" ry="3.2" fill="rgba(0,0,0,0.18)" />
+  <path d="M18 22 L18 31" stroke="#6c757d" stroke-width="2.2" stroke-linecap="round" />
+  <circle cx="18" cy="31" r="1.4" fill="#3a3f44" />
+  <ellipse cx="18" cy="21.5" rx="9.5" ry="4" fill="#a81818" />
+  <ellipse cx="18" cy="20.4" rx="9" ry="3.5" fill="#dc2626" />
+  <path d="M13 11.5 L23 11.5 L21 20.4 L15 20.4 Z" fill="#b91c1c" />
+  <ellipse cx="18" cy="10.5" rx="8.2" ry="4.2" fill="#dc2626" />
+  <ellipse cx="18" cy="9.5" rx="7.4" ry="3.5" fill="#ef4444" />
+  <ellipse cx="15.2" cy="8.6" rx="3.1" ry="1.3" fill="rgba(255,255,255,0.58)" />
+</svg>`;
 
-// Render the full book chapter index on the homepage with live Hebrew search
-const tocGrid = document.getElementById("home-toc-grid");
-const tocSearch = document.getElementById("toc-search");
-const tocClear = document.getElementById("toc-search-clear");
-const tocEmpty = document.getElementById("toc-empty");
+export function mountHome() {
+  const tocGrid = document.getElementById("home-toc-grid");
+  const tocSearch = document.getElementById("toc-search");
+  const tocClear = document.getElementById("toc-search-clear");
+  const tocEmpty = document.getElementById("toc-empty");
 
-function renderToc(query = "") {
-  if (!tocGrid) return;
-  const q = normalizeSearchQuery(query);
-  tocGrid.innerHTML = "";
+  function renderToc(query = "") {
+    if (!tocGrid) return;
+    const q = normalizeSearchQuery(query);
+    tocGrid.innerHTML = "";
   let shown = 0;
 
   for (const group of NAV_GROUPS) {
@@ -64,20 +76,7 @@ if (tocClear && tocSearch) {
   });
 }
 
-// Render the 9 "Did you know?" pinned note cards with classic red pushpins
-const RED_PIN_SVG = `
-<svg class="tip-pin-svg" viewBox="0 0 36 38" width="32" height="34" aria-hidden="true">
-  <ellipse cx="21" cy="31" rx="8" ry="3.2" fill="rgba(0,0,0,0.18)" />
-  <path d="M18 22 L18 31" stroke="#6c757d" stroke-width="2.2" stroke-linecap="round" />
-  <circle cx="18" cy="31" r="1.4" fill="#3a3f44" />
-  <ellipse cx="18" cy="21.5" rx="9.5" ry="4" fill="#a81818" />
-  <ellipse cx="18" cy="20.4" rx="9" ry="3.5" fill="#dc2626" />
-  <path d="M13 11.5 L23 11.5 L21 20.4 L15 20.4 Z" fill="#b91c1c" />
-  <ellipse cx="18" cy="10.5" rx="8.2" ry="4.2" fill="#dc2626" />
-  <ellipse cx="18" cy="9.5" rx="7.4" ry="3.5" fill="#ef4444" />
-  <ellipse cx="15.2" cy="8.6" rx="3.1" ry="1.3" fill="rgba(255,255,255,0.58)" />
-</svg>`;
-
+  // Render the 9 "Did you know?" pinned note cards with classic red pushpins
 const tipsRoot = document.getElementById("tips-sidebar");
 if (tipsRoot) {
   for (const tip of TIP_CARDS) {
@@ -107,4 +106,12 @@ if (tipsRoot) {
     a.appendChild(cta);
     tipsRoot.appendChild(a);
   }
+}
+
+  return () => {};
+}
+
+if (!window.__bait10ShellReady) {
+  initNavigation(null, "home");
+  registerActiveCleanup(mountHome());
 }

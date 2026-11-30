@@ -2,12 +2,14 @@
 // Drop the 3 audio files into docs/assets/audio/ using the filenames below.
 
 export const STREAM_TRACKS = [
-  { id: "stream-1", label: "נחל וברווזים", src: "assets/audio/stream-1.mp3" },
+  { id: "stream-1", label: "צלילי הנחל", src: "assets/audio/stream-1.mp3" },
 ];
 
 const TARGET_VOLUME = 0.25;
 const STORAGE_KEY = "bait10_stream_track";
-const SESSION_STATE_KEY = "bait10_stream_state";
+
+const SPEAKER_ON_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9 9 0 0 1 0 13"/></svg>`;
+const SPEAKER_OFF_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>`;
 
 function fadeVolume(audio, from, to, durationMs, onDone) {
   const start = performance.now();
@@ -33,10 +35,15 @@ export function initStreamAudio() {
   const stack = document.createElement("div");
   stack.className = "header-left-stack";
 
-  const homeChip = header.querySelector(".header-home-chip");
-  if (homeChip) {
-    stack.appendChild(homeChip);
+  let homeChip = header.querySelector(".header-home-chip");
+  if (!homeChip) {
+    homeChip = document.createElement("a");
+    homeChip.className = "header-home-chip";
+    homeChip.href = "index.html";
+    homeChip.textContent = "← חזרה לדף הבית";
+    homeChip.hidden = true;
   }
+  stack.appendChild(homeChip);
 
   let savedIdx = 0;
   try {
@@ -70,12 +77,16 @@ export function initStreamAudio() {
   iconSpan.className = "stream-play-icon";
   iconSpan.setAttribute("aria-hidden", "true");
 
+  const speakerSpan = document.createElement("span");
+  speakerSpan.className = "stream-speaker-icon";
+  speakerSpan.setAttribute("aria-hidden", "true");
+
   const labelSpan = document.createElement("span");
   labelSpan.className = "stream-track-label";
 
   toggleBtn.appendChild(iconSpan);
+  toggleBtn.appendChild(speakerSpan);
   toggleBtn.appendChild(labelSpan);
-
   const nextBtn = document.createElement("button");
   nextBtn.type = "button";
   nextBtn.className = "stream-next-btn";
@@ -100,10 +111,12 @@ export function initStreamAudio() {
     toggleBtn.title = `${track.label} (${trackIndex + 1}/${STREAM_TRACKS.length})`;
     nextBtn.title = `החלף צליל (${trackIndex + 1}/${STREAM_TRACKS.length})`;
     iconSpan.textContent = isPlaying ? "❚❚" : "▶";
+    speakerSpan.innerHTML = isPlaying ? SPEAKER_OFF_SVG : SPEAKER_ON_SVG;
+    speakerSpan.dataset.state = isPlaying ? "off" : "on";
     labelSpan.textContent = track.label;
   }
 
-  async function startTrack({ isAutoResume = false } = {}) {
+  async function startTrack() {
     const token = ++playToken;
     const track = STREAM_TRACKS[trackIndex];
     isPlaying = true;
@@ -127,20 +140,18 @@ export function initStreamAudio() {
     }
 
     try {
-      audio.volume = 0;
+      audio.volume = 0.02;
       await audio.play();
       if (playToken !== token || !isPlaying) {
         audio.pause();
         return;
       }
-      fadeVolume(audio, 0, TARGET_VOLUME, isAutoResume ? 350 : 600);
+      fadeVolume(audio, 0.02, TARGET_VOLUME, 600);
     } catch {
       if (playToken !== token) return;
       isPlaying = false;
       updateUI();
-      if (!isAutoResume) {
-        toggleBtn.title = "קובץ השמע עדיין לא זמין";
-      }
+      toggleBtn.title = "קובץ השמע עדיין לא זמין";
     }
   }
 
@@ -148,11 +159,6 @@ export function initStreamAudio() {
     playToken += 1;
     isPlaying = false;
     updateUI();
-    try {
-      sessionStorage.removeItem(SESSION_STATE_KEY);
-    } catch {
-      // ignore storage errors
-    }
     const activeSrc = audio.dataset.src;
     const activeTime = audio.currentTime || 0;
     fadeVolume(audio, audio.volume, 0, 300, () => {
@@ -191,37 +197,5 @@ export function initStreamAudio() {
     if (isPlaying) startTrack();
   });
 
-  window.addEventListener("pagehide", () => {
-    try {
-      if (isPlaying) {
-        sessionStorage.setItem(
-          SESSION_STATE_KEY,
-          JSON.stringify({
-            playing: true,
-            src: STREAM_TRACKS[trackIndex].src,
-            time: audio.currentTime || 0,
-          })
-        );
-      } else {
-        sessionStorage.removeItem(SESSION_STATE_KEY);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  });
-
   updateUI();
-
-  // Option A: resume across page switches if it was playing
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(SESSION_STATE_KEY) || "null");
-    if (saved?.playing) {
-      const idx = STREAM_TRACKS.findIndex((t) => t.src === saved.src);
-      if (idx !== -1) trackIndex = idx;
-      savedPos = { src: STREAM_TRACKS[trackIndex].src, time: Number(saved.time) || 0 };
-      startTrack({ isAutoResume: true });
-    }
-  } catch {
-    // ignore storage errors
-  }
 }
