@@ -85,8 +85,8 @@ export function initStreamAudio() {
   labelSpan.className = "stream-track-label";
 
   toggleBtn.appendChild(iconSpan);
-  toggleBtn.appendChild(speakerSpan);
   toggleBtn.appendChild(labelSpan);
+  toggleBtn.appendChild(speakerSpan);
   const nextBtn = document.createElement("button");
   nextBtn.type = "button";
   nextBtn.className = "stream-next-btn";
@@ -111,8 +111,8 @@ export function initStreamAudio() {
     toggleBtn.title = `${track.label} (${trackIndex + 1}/${STREAM_TRACKS.length})`;
     nextBtn.title = `החלף צליל (${trackIndex + 1}/${STREAM_TRACKS.length})`;
     iconSpan.textContent = isPlaying ? "❚❚" : "▶";
-    speakerSpan.innerHTML = isPlaying ? SPEAKER_OFF_SVG : SPEAKER_ON_SVG;
-    speakerSpan.dataset.state = isPlaying ? "off" : "on";
+    speakerSpan.innerHTML = isPlaying ? SPEAKER_ON_SVG : SPEAKER_OFF_SVG;
+    speakerSpan.dataset.state = isPlaying ? "on" : "off";
     labelSpan.textContent = track.label;
   }
 
