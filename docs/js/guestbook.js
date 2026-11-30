@@ -9,7 +9,8 @@ const ENTRY_MESSAGE = "entry.1306148612";
 const SHEET_CSV_URL =
   "https://docs.google.com/spreadsheets/d/e/2PACX-1vSPdfq_sfb--C9BSRvpHNP00YZ_XUn2swyHboLLkXYJmr9dQCfkboNGIhSDCnKO0Y0mkHORbdZEbSqf/pub?gid=2134230767&single=true&output=csv";
 
-const APPROVED_VALUES = new Set(["כן", "v", "✓", "✔", "true", "1", "yes", "y", "ok", "אושר"]);
+const HIDDEN_VALUES = new Set(["לא", "x", "✗", "false", "0", "no", "n", "hide", "hidden", "הסתר", "נמחק"]);
+const UNDO_SECONDS = 30;
 
 const form = document.getElementById("guestbook-form");
 const nameInput = document.getElementById("gb-name");
@@ -74,8 +75,45 @@ function formatDate(rawTs) {
   return s.split(" ")[0];
 }
 
-function isApproved(val) {
-  return APPROVED_VALUES.has((val || "").trim().toLowerCase());
+function isHidden(val) {
+  return HIDDEN_VALUES.has((val || "").trim().toLowerCase());
+}
+
+function createEntryCard({ name, message, dateText }) {
+  const card = document.createElement("article");
+  card.className = "gb-entry-card";
+
+  const header = document.createElement("div");
+  header.className = "gb-entry-header";
+
+  const author = document.createElement("strong");
+  author.className = "gb-entry-author";
+  author.textContent = name;
+
+  header.appendChild(author);
+  if (dateText) {
+    const date = document.createElement("time");
+    date.className = "gb-entry-date";
+    date.textContent = dateText;
+    header.appendChild(date);
+  }
+
+  const body = document.createElement("p");
+  body.className = "gb-entry-body";
+  body.textContent = message;
+
+  card.appendChild(header);
+  card.appendChild(body);
+  return card;
+}
+
+function showEmptyState() {
+  if (!entriesRoot) return;
+  entriesRoot.innerHTML = "";
+  const empty = document.createElement("p");
+  empty.className = "gb-empty";
+  empty.textContent = "היו הראשונים לכתוב הודעה בספר האורחים.";
+  entriesRoot.appendChild(empty);
 }
 
 async function loadMessages() {
@@ -86,56 +124,76 @@ async function loadMessages() {
     const csvText = await res.text();
     const rows = parseCSV(csvText);
 
-    // Skip header row (Timestamp, שם, הודעה, אושר)
+    // Skip header row (Timestamp, שם, הודעה, optional hide column)
     const entries = rows
       .slice(1)
       .map((r) => ({
         timestamp: (r[0] || "").trim(),
         name: (r[1] || "").trim(),
         message: (r[2] || "").trim(),
-        approved: isApproved(r[3]),
+        hidden: isHidden(r[3]),
       }))
-      .filter((e) => e.approved && e.name && e.message)
+      .filter((e) => !e.hidden && e.name && e.message)
       .reverse(); // newest first
 
     entriesRoot.innerHTML = "";
     if (!entries.length) {
-      const empty = document.createElement("p");
-      empty.className = "gb-empty";
-      empty.textContent = "היו הראשונים לכתוב הודעה בספר האורחים.";
-      entriesRoot.appendChild(empty);
+      showEmptyState();
       return;
     }
 
     for (const entry of entries) {
-      const card = document.createElement("article");
-      card.className = "gb-entry-card";
-
-      const header = document.createElement("div");
-      header.className = "gb-entry-header";
-
-      const author = document.createElement("strong");
-      author.className = "gb-entry-author";
-      author.textContent = entry.name;
-
-      const date = document.createElement("time");
-      date.className = "gb-entry-date";
-      date.textContent = formatDate(entry.timestamp);
-
-      header.appendChild(author);
-      if (date.textContent) header.appendChild(date);
-
-      const body = document.createElement("p");
-      body.className = "gb-entry-body";
-      body.textContent = entry.message;
-
-      card.appendChild(header);
-      card.appendChild(body);
-      entriesRoot.appendChild(card);
+      entriesRoot.appendChild(
+        createEntryCard({
+          name: entry.name,
+          message: entry.message,
+          dateText: formatDate(entry.timestamp),
+        })
+      );
     }
   } catch (err) {
     console.error("Failed loading guestbook messages:", err);
     entriesRoot.innerHTML = `<p class="gb-empty">לא ניתן לטעון את ההודעות כרגע. נסו לרענן את העמוד.</p>`;
+  }
+}
+
+let pendingSubmit = null;
+
+function postToGoogleForm(name, message) {
+  const data = new URLSearchParams();
+  data.append(ENTRY_NAME, name);
+  data.append(ENTRY_MESSAGE, message);
+  return fetch(FORM_ACTION, {
+    method: "POST",
+    mode: "no-cors",
+    keepalive: true,
+    headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+    body: data.toString(),
+  });
+}
+
+async function flushPendingSubmit({ silent = false } = {}) {
+  if (!pendingSubmit) return;
+  const current = pendingSubmit;
+  pendingSubmit = null;
+  clearInterval(current.intervalId);
+
+  try {
+    await postToGoogleForm(current.name, current.message);
+    if (!silent) {
+      feedbackEl.className = "gb-feedback gb-feedback--ok";
+      feedbackEl.textContent = "תודה רבה! ההודעה שלכם נוספה לספר האורחים.";
+      feedbackEl.hidden = false;
+    }
+  } catch (err) {
+    console.error("Guestbook submit error:", err);
+    if (!silent) {
+      current.card?.remove();
+      if (entriesRoot && !entriesRoot.children.length) showEmptyState();
+      feedbackEl.className = "gb-feedback gb-feedback--err";
+      feedbackEl.textContent = "אירעה שגיאה בשליחה. נסו שוב או השתמשו בקישור הישיר לטופס למטה.";
+      feedbackEl.hidden = false;
+    }
   }
 }
 
@@ -146,36 +204,66 @@ if (form) {
     const message = msgInput.value.trim();
     if (!name || !message) return;
 
-    submitBtn.disabled = true;
-    submitBtn.textContent = "שולח...";
-    feedbackEl.hidden = true;
-
-    try {
-      const data = new URLSearchParams();
-      data.append(ENTRY_NAME, name);
-      data.append(ENTRY_MESSAGE, message);
-
-      await fetch(FORM_ACTION, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-        body: data.toString(),
-      });
-
-      form.reset();
-      feedbackEl.className = "gb-feedback gb-feedback--ok";
-      feedbackEl.textContent = "תודה רבה! ההודעה שלכם נשלחה ותוצג בספר האורחים לאחר אישור.";
-      feedbackEl.hidden = false;
-    } catch (err) {
-      console.error("Guestbook submit error:", err);
-      feedbackEl.className = "gb-feedback gb-feedback--err";
-      feedbackEl.textContent = "אירעה שגיאה בשליחה. נסו שוב או השתמשו בקישור הישיר לטופס למטה.";
-      feedbackEl.hidden = false;
-    } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = "שליחת הודעה";
+    if (pendingSubmit) {
+      await flushPendingSubmit({ silent: true });
     }
+
+    const todayText = new Date().toLocaleDateString("he-IL", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+    const card = createEntryCard({ name, message, dateText: todayText });
+    if (entriesRoot) {
+      const empty = entriesRoot.querySelector(".gb-empty");
+      if (empty) empty.remove();
+      entriesRoot.prepend(card);
+    }
+
+    form.reset();
+
+    let remaining = UNDO_SECONDS;
+    feedbackEl.className = "gb-feedback gb-feedback--ok gb-feedback--undo";
+    feedbackEl.innerHTML = `<span class="gb-undo-text">ההודעה נוספה! ניתן לבטל שליחה בתוך <strong class="gb-undo-sec">${remaining}</strong> שניות.</span><button type="button" class="gb-undo-btn">ביטול שליחה</button>`;
+    feedbackEl.hidden = false;
+
+    const secEl = feedbackEl.querySelector(".gb-undo-sec");
+    const undoBtn = feedbackEl.querySelector(".gb-undo-btn");
+
+    const intervalId = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        flushPendingSubmit();
+      } else if (secEl) {
+        secEl.textContent = String(remaining);
+      }
+    }, 1000);
+
+    pendingSubmit = { name, message, card, intervalId };
+
+    undoBtn.addEventListener("click", () => {
+      if (!pendingSubmit || pendingSubmit.intervalId !== intervalId) return;
+      clearInterval(intervalId);
+      pendingSubmit = null;
+      card.remove();
+      if (entriesRoot && !entriesRoot.children.length) showEmptyState();
+      nameInput.value = name;
+      msgInput.value = message;
+      feedbackEl.className = "gb-feedback gb-feedback--ok";
+      feedbackEl.textContent = "השליחה בוטלה. ניתן לערוך את ההודעה או למחוק אותה.";
+      feedbackEl.hidden = false;
+      msgInput.focus();
+    });
   });
 }
+
+window.addEventListener("pagehide", () => {
+  if (pendingSubmit) {
+    const { name, message, intervalId } = pendingSubmit;
+    pendingSubmit = null;
+    clearInterval(intervalId);
+    postToGoogleForm(name, message);
+  }
+});
 
 loadMessages();

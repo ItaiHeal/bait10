@@ -1234,6 +1234,30 @@ body.is-lightbox-open {
   color: #155724;
 }
 
+.gb-feedback--undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gb-undo-btn {
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid #155724;
+  background: #ffffff;
+  color: #155724;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gb-undo-btn:hover {
+  background: #d4edda;
+}
+
 .gb-feedback--err {
   background: #fdecec;
   border: 1px solid #f2b4b4;
