@@ -8,10 +8,10 @@ let navController = null;
 let logoCycleStarted = false;
 
 const LOGO_CYCLE = [
-  "assets/images/logo.png?v=3",
   "assets/images/logo-v1.png",
   "assets/images/logo-v2.png",
   "assets/images/logo-v3.png",
+  "assets/images/logo.png?v=3",
 ];
 
 function initLogoCycle() {

@@ -295,10 +295,8 @@ body.is-lightbox-open {
   gap: 5px;
   padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.48);
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   color: #173f3f;
   text-decoration: none;
   font-size: 0.82rem;
@@ -309,7 +307,7 @@ body.is-lightbox-open {
 }
 
 .header-home-chip:hover {
-  background: rgba(255, 255, 255, 0.68);
+  background: rgba(255, 255, 255, 0.88);
   transform: translateY(-1px);
 }
 
@@ -322,10 +320,8 @@ body.is-lightbox-open {
   display: flex;
   align-items: stretch;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.48);
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   color: #173f3f;
   box-shadow: var(--shadow-sm);
   overflow: hidden;
@@ -333,7 +329,7 @@ body.is-lightbox-open {
 }
 
 .stream-player.is-playing {
-  background: rgba(255, 255, 255, 0.64);
+  background: rgba(255, 255, 255, 0.85);
   box-shadow: 0 0 0 2px rgba(44, 155, 134, 0.55), var(--shadow-sm);
 }
 
