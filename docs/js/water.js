@@ -159,6 +159,12 @@ function canalRightEdge(y) {
 }
 
 // Shared gentle swimming simulation for 1 mother duck + 2 continuously-steered ducklings
+function normalizeAngle(a) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
 function createDuckSimulation() {
   const state = {
     x: 0.498,
@@ -166,14 +172,15 @@ function createDuckSimulation() {
     vx: -0.006,
     vy: 0.0025,
     heading: 2.75,
-    facing: -1, // +1 right, -1 left
+    speed: 0.007,
+    facing: Math.cos(2.75),
     targetX: 0.42,
     targetY: 0.74,
     pauseTimer: 0,
     waypointCount: 0,
     ducklings: [
-      { x: 0.522, y: 0.656, vx: -0.005, vy: 0.002, facing: -1, followDist: 0.025, scale: 0.52, phase: 1.1, bobFreq: 3.3 },
-      { x: 0.541, y: 0.651, vx: -0.005, vy: 0.002, facing: -1, followDist: 0.019, scale: 0.48, phase: 2.7, bobFreq: 3.7 },
+      { x: 0.522, y: 0.656, vx: -0.005, vy: 0.002, heading: 2.75, speed: 0.006, facing: Math.cos(2.75), followDist: 0.025, scale: 0.52, phase: 1.1, bobFreq: 3.3 },
+      { x: 0.541, y: 0.651, vx: -0.005, vy: 0.002, heading: 2.75, speed: 0.006, facing: Math.cos(2.75), followDist: 0.019, scale: 0.48, phase: 2.7, bobFreq: 3.7 },
     ],
     wakes: [],
     wakeAcc: 0,
@@ -186,17 +193,13 @@ function createDuckSimulation() {
     const maxX = canalRightEdge(safeY) - 0.022;
     if (obj.x < minX) {
       obj.x = minX;
-      obj.vx = Math.abs(obj.vx) * 0.45;
     } else if (obj.x > maxX) {
       obj.x = maxX;
-      obj.vx = -Math.abs(obj.vx) * 0.45;
     }
     if (obj.y < 0.612) {
       obj.y = 0.612;
-      obj.vy = Math.abs(obj.vy) * 0.45;
     } else if (obj.y > 1.05) {
       obj.y = 1.05;
-      obj.vy = -Math.abs(obj.vy) * 0.45;
     }
   }
 
@@ -206,8 +209,8 @@ function createDuckSimulation() {
     const dipBelow = state.waypointCount % 4 === 0;
     const ty = dipBelow ? 0.99 + Math.random() * 0.045 : 0.635 + Math.random() * 0.225;
     const clampedY = Math.min(0.99, Math.max(0.61, ty));
-    const left = canalLeftEdge(clampedY) + 0.032;
-    const right = canalRightEdge(clampedY) - 0.032;
+    const left = canalLeftEdge(clampedY) + 0.036;
+    const right = canalRightEdge(clampedY) - 0.036;
     state.targetX = left + Math.random() * Math.max(0.02, right - left);
     state.targetY = ty;
   }
@@ -215,9 +218,11 @@ function createDuckSimulation() {
   function reset() {
     state.x = 0.498;
     state.y = 0.664;
-    state.vx = -0.006;
-    state.vy = 0.0025;
-    state.facing = -1;
+    state.heading = 2.75;
+    state.speed = 0.007;
+    state.vx = Math.cos(state.heading) * state.speed;
+    state.vy = Math.sin(state.heading) * state.speed * 0.72;
+    state.facing = Math.cos(state.heading);
     state.targetX = 0.42;
     state.targetY = 0.74;
     state.pauseTimer = 0;
@@ -226,14 +231,18 @@ function createDuckSimulation() {
     state.wakeAcc = 0;
     state.ducklings[0].x = 0.522;
     state.ducklings[0].y = 0.656;
-    state.ducklings[0].vx = -0.005;
-    state.ducklings[0].vy = 0.002;
-    state.ducklings[0].facing = -1;
+    state.ducklings[0].heading = 2.75;
+    state.ducklings[0].speed = 0.006;
+    state.ducklings[0].vx = Math.cos(2.75) * 0.006;
+    state.ducklings[0].vy = Math.sin(2.75) * 0.006 * 0.72;
+    state.ducklings[0].facing = Math.cos(2.75);
     state.ducklings[1].x = 0.541;
     state.ducklings[1].y = 0.651;
-    state.ducklings[1].vx = -0.005;
-    state.ducklings[1].vy = 0.002;
-    state.ducklings[1].facing = -1;
+    state.ducklings[1].heading = 2.75;
+    state.ducklings[1].speed = 0.006;
+    state.ducklings[1].vx = Math.cos(2.75) * 0.006;
+    state.ducklings[1].vy = Math.sin(2.75) * 0.006 * 0.72;
+    state.ducklings[1].facing = Math.cos(2.75);
   }
 
   function step(dt) {
@@ -243,40 +252,38 @@ function createDuckSimulation() {
 
     if (state.pauseTimer > 0) {
       state.pauseTimer -= clampedDt;
-      const damp = Math.pow(0.25, clampedDt);
-      state.vx *= damp;
-      state.vy *= damp;
+      state.speed *= Math.pow(0.28, clampedDt);
     } else {
       const dx = state.targetX - state.x;
       const dy = state.targetY - state.y;
       const dist = Math.hypot(dx, dy);
 
-      if (dist < 0.014) {
-        state.pauseTimer = state.y > 0.95 ? 0.6 + Math.random() * 0.8 : 1.0 + Math.random() * 2.2;
+      if (dist < 0.018) {
+        state.pauseTimer = state.y > 0.95 ? 0.5 + Math.random() * 0.7 : 0.9 + Math.random() * 1.8;
         pickNextWaypoint();
       } else {
-        const desiredSpeed = 0.0115;
-        const desiredVx = (dx / dist) * desiredSpeed;
-        const desiredVy = (dy / dist) * desiredSpeed * 0.72;
-        const steer = 1 - Math.exp(-clampedDt * 1.4);
-        state.vx += (desiredVx - state.vx) * steer;
-        state.vy += (desiredVy - state.vy) * steer;
+        const desiredHeading = Math.atan2(dy / 0.72, dx);
+        const diff = normalizeAngle(desiredHeading - state.heading);
+        // Smooth circular turning (max ~0.85 rad/s => gentle curved arc, never instant 180 flip)
+        const maxTurn = 0.85 * clampedDt;
+        const turn = Math.max(-maxTurn, Math.min(maxTurn, diff * Math.min(1, clampedDt * 2.2)));
+        state.heading = normalizeAngle(state.heading + turn);
+
+        const turnSlowdown = 0.55 + 0.45 * Math.max(0, Math.cos(diff));
+        const desiredSpeed = 0.0115 * turnSlowdown;
+        const speedLerp = 1 - Math.exp(-clampedDt * 2.0);
+        state.speed += (desiredSpeed - state.speed) * speedLerp;
       }
     }
 
+    state.vx = Math.cos(state.heading) * state.speed;
+    state.vy = Math.sin(state.heading) * state.speed * 0.72;
     state.x += state.vx * clampedDt;
     state.y += state.vy * clampedDt;
     clampToCanal(state);
+    state.facing = Math.cos(state.heading);
 
-    const speed = Math.hypot(state.vx, state.vy);
-    if (speed > 0.0012) {
-      state.heading = Math.atan2(state.vy, state.vx);
-      if (Math.abs(state.vx) > 0.0015) {
-        state.facing = state.vx >= 0 ? 1 : -1;
-      }
-    }
-
-    // Continuous smooth steering for each trailing duckling (zero discrete jumps)
+    // Continuous circular steering for each trailing duckling
     const t = state.time;
     for (let i = 0; i < state.ducklings.length; i++) {
       const d = state.ducklings[i];
@@ -288,38 +295,43 @@ function createDuckSimulation() {
       const dist = Math.hypot(dx, dy);
 
       if (dist > d.followDist) {
-        const pull = Math.min(0.0145, (dist - d.followDist) * 1.35 + 0.0025);
-        const desiredVx = (dx / dist) * pull;
-        const desiredVy = (dy / dist) * pull * 0.85;
-        const steer = 1 - Math.exp(-clampedDt * (2.5 - i * 0.3));
-        d.vx += (desiredVx - d.vx) * steer;
-        d.vy += (desiredVy - d.vy) * steer;
+        const desiredHeading = Math.atan2(dy / 0.72, dx);
+        const diff = normalizeAngle(desiredHeading - d.heading);
+        const maxTurn = (1.15 - i * 0.1) * clampedDt;
+        const turn = Math.max(-maxTurn, Math.min(maxTurn, diff * Math.min(1, clampedDt * 2.8)));
+        d.heading = normalizeAngle(d.heading + turn);
+
+        const pull = Math.min(0.014, (dist - d.followDist) * 1.3 + 0.0025);
+        const turnSlowdown = 0.55 + 0.45 * Math.max(0, Math.cos(diff));
+        const desiredSpeed = pull * turnSlowdown;
+        const speedLerp = 1 - Math.exp(-clampedDt * (2.6 - i * 0.3));
+        d.speed += (desiredSpeed - d.speed) * speedLerp;
       } else {
-        const damp = Math.pow(0.18, clampedDt);
-        d.vx *= damp;
-        d.vy *= damp;
+        // Gently align heading with leader while idling
+        const diff = normalizeAngle(leader.heading - d.heading);
+        const maxTurn = 0.75 * clampedDt;
+        d.heading = normalizeAngle(d.heading + Math.max(-maxTurn, Math.min(maxTurn, diff * clampedDt * 1.5)));
+        d.speed *= Math.pow(0.22, clampedDt);
       }
 
+      d.vx = Math.cos(d.heading) * d.speed;
+      d.vy = Math.sin(d.heading) * d.speed * 0.72;
       d.x += d.vx * clampedDt;
       d.y += d.vy * clampedDt;
       clampToCanal(d);
-
-      if (Math.abs(d.vx) > 0.0016) {
-        d.facing = d.vx >= 0 ? 1 : -1;
-      } else if (Math.hypot(d.vx, d.vy) < 0.0008) {
-        d.facing = leader.facing;
-      }
+      d.facing = Math.cos(d.heading);
     }
 
-    // Emit subtle V-wake ripples behind moving mother duck
+    // Emit subtle expanding water ripples behind moving mother duck
+    const speed = Math.hypot(state.vx, state.vy);
     state.wakeAcc += clampedDt;
-    if (speed > 0.0025 && state.wakeAcc > 0.24) {
+    if (speed > 0.0022 && state.wakeAcc > 0.24) {
       state.wakeAcc = 0;
       state.wakes.push({
         x: state.x,
         y: state.y,
         age: 0,
-        maxAge: 2.2,
+        maxAge: 2.4,
       });
       if (state.wakes.length > 18) state.wakes.shift();
     }
@@ -393,28 +405,6 @@ function createDucksOverlay(canvas, img, sim, { focusY = 0.74 } = {}) {
     ctx2d.save();
     ctx2d.translate(px, py + bob);
     ctx2d.scale(facing, 1);
-
-    // 1. Soft rippled water reflection underneath
-    ctx2d.save();
-    ctx2d.globalAlpha = 0.2;
-    ctx2d.fillStyle = isDuckling ? "#3e3624" : "#1c1f1a";
-    ctx2d.beginPath();
-    ctx2d.ellipse(-r * 0.04, h * 0.52, r * 0.96, h * 0.44, 0, 0, Math.PI * 2);
-    ctx2d.fill();
-    ctx2d.globalAlpha = 0.13;
-    ctx2d.beginPath();
-    ctx2d.ellipse(r * 0.52, h * 0.72, r * 0.34, h * 0.24, 0, 0, Math.PI * 2);
-    ctx2d.fill();
-    ctx2d.restore();
-
-    // 2. Waterline contact shadow
-    ctx2d.save();
-    ctx2d.globalAlpha = 0.32;
-    ctx2d.fillStyle = "#141813";
-    ctx2d.beginPath();
-    ctx2d.ellipse(0, h * 0.14, r * 1.06, h * 0.22, 0, 0, Math.PI * 2);
-    ctx2d.fill();
-    ctx2d.restore();
 
     if (isDuckling) {
       // --- Detailed downy duckling ---
@@ -625,8 +615,8 @@ function createDucksOverlay(canvas, img, sim, { focusY = 0.74 } = {}) {
       const [wx, wy] = toPx(wake.x, wake.y);
       const depth = Math.max(0, Math.min(1, (wake.y - 0.586) / 0.414));
       const persp = 0.88 + 0.52 * depth;
-      const rx = (0.004 + progress * 0.014) * pxPerImgU * persp;
-      const ry = rx * 0.34;
+      const rx = (0.0065 + progress * 0.021) * pxPerImgU * persp;
+      const ry = rx * 0.36;
       ctx.strokeStyle = `rgba(235, 244, 240, ${alpha.toFixed(3)})`;
       ctx.lineWidth = 1;
       ctx.beginPath();
