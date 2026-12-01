@@ -5,7 +5,69 @@ import { initRouter } from "./router.js";
 
 let navBuilt = false;
 let navController = null;
+let logoCycleStarted = false;
 
+const LOGO_CYCLE = [
+  "assets/images/logo.png?v=3",
+  "assets/images/logo-v1.png",
+  "assets/images/logo-v2.png",
+  "assets/images/logo-v3.png",
+];
+
+function initLogoCycle() {
+  if (logoCycleStarted) return;
+  const link = document.querySelector(".site-logo-link");
+  const baseImg = link?.querySelector(".site-logo");
+  if (!link || !baseImg) return;
+  logoCycleStarted = true;
+
+  // Preload all variants so crossfades are seamless
+  LOGO_CYCLE.forEach((src) => {
+    const img = new Image();
+    img.src = src;
+  });
+
+  const overlay = document.createElement("img");
+  overlay.className = "site-logo site-logo--overlay";
+  overlay.alt = "";
+  overlay.setAttribute("aria-hidden", "true");
+  link.appendChild(overlay);
+
+  let currentIndex = 0;
+  let swapping = false;
+
+  window.setInterval(() => {
+    if (swapping || document.hidden) return;
+    swapping = true;
+    const nextIndex = (currentIndex + 1) % LOGO_CYCLE.length;
+    const nextSrc = LOGO_CYCLE[nextIndex];
+
+    const runFade = () => {
+      overlay.style.transition = "";
+      overlay.src = nextSrc;
+      // Force reflow so opacity transition always fires cleanly
+      void overlay.offsetWidth;
+      overlay.classList.add("is-visible");
+
+      window.setTimeout(() => {
+        baseImg.src = nextSrc;
+        overlay.style.transition = "none";
+        overlay.classList.remove("is-visible");
+        void overlay.offsetWidth;
+        overlay.style.transition = "";
+        currentIndex = nextIndex;
+        swapping = false;
+      }, 1350);
+    };
+
+    const probe = new Image();
+    probe.onload = runFade;
+    probe.onerror = () => {
+      swapping = false;
+    };
+    probe.src = nextSrc;
+  }, 15000);
+}
 export function updateNavigationState(activeSlug = null, activePage = "home") {
   const header = document.querySelector(".site-header");
   if (header) {
@@ -29,6 +91,7 @@ export function initNavigation(activeSlug = null, activePage = "home") {
   window.__bait10ShellReady = true;
   initHeaderWater();
   initStreamAudio();
+  initLogoCycle();
   initRouter();
   if (navBuilt) {
     updateNavigationState(activeSlug, activePage);
