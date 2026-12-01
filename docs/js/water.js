@@ -349,7 +349,7 @@ function createDuckSimulation() {
       {
         x: state.x,
         y: state.y,
-        facing: state.facing,
+        heading: state.heading,
         scale: 1.0,
         isDuckling: false,
         bob: Math.sin(t * 2.6) * 0.45,
@@ -357,7 +357,7 @@ function createDuckSimulation() {
       ...state.ducklings.map((d) => ({
         x: d.x,
         y: d.y,
-        facing: d.facing,
+        heading: d.heading,
         scale: d.scale,
         isDuckling: true,
         bob: Math.sin(t * d.bobFreq + d.phase) * 0.32,
@@ -398,178 +398,327 @@ function createDucksOverlay(canvas, img, sim, { focusY = 0.74 } = {}) {
     };
   }
 
-  function drawBird(ctx2d, px, py, lenPx, facing, isDuckling, bob) {
+  function drawBird(ctx2d, px, py, lenPx, heading, isDuckling, bob) {
     const r = lenPx * 0.5; // half-length
     const h = lenPx * 0.44;
+    const cosH = Math.cos(heading);
+    const sinH = Math.sin(heading);
+    const absCos = Math.abs(cosH);
+    const absSin = Math.abs(sinH);
+    const towardCamera = sinH >= 0;
+
+    // 3D-to-2D projection helpers (duck local axes: fwd along beak, lat to duck's right, up vertical)
+    const projX = (fwd, lat = 0) => fwd * cosH - lat * sinH;
+    const projY = (fwd, up, lat = 0) => up + (fwd * sinH + lat * cosH) * 0.14;
 
     ctx2d.save();
     ctx2d.translate(px, py + bob);
-    ctx2d.scale(facing, 1);
 
     if (isDuckling) {
-      // --- Detailed downy duckling ---
-      const bodyGrad = ctx2d.createLinearGradient(0, -h * 0.65, 0, h * 0.22);
-      bodyGrad.addColorStop(0, "#b89f63");
-      bodyGrad.addColorStop(0.55, "#937c48");
-      bodyGrad.addColorStop(1, "#5c4d2d");
-      ctx2d.fillStyle = bodyGrad;
-      ctx2d.beginPath();
-      ctx2d.moveTo(-r * 0.98, -h * 0.1); // tail tuft
-      ctx2d.quadraticCurveTo(-r * 0.42, -h * 0.62, r * 0.28, -h * 0.44); // back
-      ctx2d.quadraticCurveTo(r * 0.8, -h * 0.28, r * 0.78, h * 0.1); // chest
-      ctx2d.quadraticCurveTo(0, h * 0.22, -r * 0.84, h * 0.1); // belly waterline
-      ctx2d.closePath();
-      ctx2d.fill();
+      // --- Volumetric downy duckling (full 360-degree view) ---
+      const bodyRx = Math.hypot(r * 0.86 * cosH, r * 0.58 * sinH);
+      const bodyRy = h * 0.42;
+      const headX = projX(r * 0.52);
+      const headY = projY(r * 0.52, -h * 0.56);
+      const headRx = Math.hypot(r * 0.36 * cosH, r * 0.33 * sinH);
+      const headRy = h * 0.41;
 
-      // Soft dark-olive dorsal down patch
-      ctx2d.fillStyle = "rgba(74, 60, 34, 0.52)";
-      ctx2d.beginPath();
-      ctx2d.ellipse(-r * 0.16, -h * 0.3, r * 0.52, h * 0.2, -0.1, 0, Math.PI * 2);
-      ctx2d.fill();
+      const drawTail = () => {
+        const baseX = projX(-r * 0.7);
+        const baseY = projY(-r * 0.7, -h * 0.08);
+        const tipX = projX(-r * 1.0);
+        const tipY = projY(-r * 1.0, -h * 0.18);
+        const halfW = r * 0.18 * absSin + r * 0.06;
+        ctx2d.fillStyle = "#7a6639";
+        ctx2d.beginPath();
+        ctx2d.moveTo(baseX - halfW * 0.6, baseY + h * 0.08);
+        ctx2d.lineTo(tipX, tipY);
+        ctx2d.lineTo(baseX + halfW * 0.6, baseY - h * 0.08);
+        ctx2d.closePath();
+        ctx2d.fill();
+      };
 
-      // Smoothly joined neck + rounded head
-      const headGrad = ctx2d.createRadialGradient(r * 0.52, -h * 0.72, r * 0.05, r * 0.55, -h * 0.6, r * 0.44);
-      headGrad.addColorStop(0, "#cab274");
-      headGrad.addColorStop(0.7, "#a38b52");
-      headGrad.addColorStop(1, "#7b673b");
-      ctx2d.fillStyle = headGrad;
-      ctx2d.beginPath();
-      ctx2d.ellipse(r * 0.56, -h * 0.56, r * 0.36, h * 0.42, -0.08, 0, Math.PI * 2);
-      ctx2d.fill();
+      const drawBody = () => {
+        const bodyGrad = ctx2d.createLinearGradient(0, -h * 0.62, 0, h * 0.22);
+        bodyGrad.addColorStop(0, "#b89f63");
+        bodyGrad.addColorStop(0.55, "#937c48");
+        bodyGrad.addColorStop(1, "#5c4d2d");
+        ctx2d.fillStyle = bodyGrad;
+        ctx2d.beginPath();
+        ctx2d.ellipse(0, -h * 0.14, bodyRx, bodyRy, 0, Math.PI, Math.PI * 2);
+        ctx2d.quadraticCurveTo(bodyRx * 0.95, h * 0.18, 0, h * 0.2);
+        ctx2d.quadraticCurveTo(-bodyRx * 0.95, h * 0.18, -bodyRx, -h * 0.14);
+        ctx2d.closePath();
+        ctx2d.fill();
 
-      // Tiny dark cap on crown
-      ctx2d.fillStyle = "rgba(68, 54, 30, 0.55)";
-      ctx2d.beginPath();
-      ctx2d.ellipse(r * 0.52, -h * 0.85, r * 0.24, h * 0.13, -0.12, 0, Math.PI * 2);
-      ctx2d.fill();
+        // Soft dark-olive dorsal down patch
+        const patchX = projX(-r * 0.14);
+        const patchY = projY(-r * 0.14, -h * 0.32);
+        const patchRx = Math.hypot(r * 0.48 * cosH, r * 0.36 * sinH);
+        ctx2d.fillStyle = "rgba(74, 60, 34, 0.52)";
+        ctx2d.beginPath();
+        ctx2d.ellipse(patchX, patchY, patchRx, h * 0.19, -0.08 * cosH, 0, Math.PI * 2);
+        ctx2d.fill();
+      };
 
-      // Rounded dusky-olive bill
-      ctx2d.fillStyle = "#594b30";
-      ctx2d.beginPath();
-      ctx2d.moveTo(r * 0.84, -h * 0.62);
-      ctx2d.quadraticCurveTo(r * 1.16, -h * 0.58, r * 1.14, -h * 0.48);
-      ctx2d.quadraticCurveTo(r * 0.98, -h * 0.43, r * 0.82, -h * 0.46);
-      ctx2d.closePath();
-      ctx2d.fill();
+      const drawBill = () => {
+        const baseX = projX(r * 0.8);
+        const baseY = projY(r * 0.8, -h * 0.52);
+        const tipX = projX(r * 1.12);
+        const tipY = projY(r * 1.12, -h * 0.47);
+        const wHalf = r * 0.11 * absSin + r * 0.03;
+        ctx2d.fillStyle = "#594b30";
+        ctx2d.beginPath();
+        ctx2d.moveTo(baseX - wHalf, baseY - h * 0.07);
+        ctx2d.quadraticCurveTo(tipX, tipY - h * 0.07, tipX, tipY);
+        ctx2d.quadraticCurveTo(tipX, tipY + h * 0.06, baseX + wHalf, baseY + h * 0.06);
+        ctx2d.closePath();
+        ctx2d.fill();
+      };
 
-      // Glossy dark eye + tiny glint
-      ctx2d.fillStyle = "#181510";
-      ctx2d.beginPath();
-      ctx2d.arc(r * 0.68, -h * 0.66, Math.max(0.75, r * 0.095), 0, Math.PI * 2);
-      ctx2d.fill();
-    } else {
-      // --- Detailed natural Giethoorn mallard mother duck ---
-      // Tail feathers (slightly upturned)
-      ctx2d.fillStyle = "#362e26";
-      ctx2d.beginPath();
-      ctx2d.moveTo(-r * 0.72, -h * 0.26);
-      ctx2d.lineTo(-r * 1.14, -h * 0.34);
-      ctx2d.lineTo(-r * 0.94, h * 0.02);
-      ctx2d.closePath();
-      ctx2d.fill();
+      const drawHead = () => {
+        const headGrad = ctx2d.createRadialGradient(
+          headX - r * 0.05 * cosH,
+          headY - h * 0.14,
+          r * 0.05,
+          headX,
+          headY,
+          Math.max(headRx, headRy) * 1.15
+        );
+        headGrad.addColorStop(0, "#cab274");
+        headGrad.addColorStop(0.7, "#a38b52");
+        headGrad.addColorStop(1, "#7b673b");
+        ctx2d.fillStyle = headGrad;
+        ctx2d.beginPath();
+        ctx2d.ellipse(headX, headY, headRx, headRy, 0, 0, Math.PI * 2);
+        ctx2d.fill();
 
-      // Pale tail-covert edge
-      ctx2d.fillStyle = "rgba(214, 204, 186, 0.48)";
-      ctx2d.beginPath();
-      ctx2d.moveTo(-r * 0.88, -h * 0.04);
-      ctx2d.lineTo(-r * 1.08, -h * 0.18);
-      ctx2d.lineTo(-r * 0.82, h * 0.08);
-      ctx2d.closePath();
-      ctx2d.fill();
+        // Tiny dark cap on crown
+        ctx2d.fillStyle = "rgba(68, 54, 30, 0.55)";
+        ctx2d.beginPath();
+        ctx2d.ellipse(headX - r * 0.03 * cosH, headY - headRy * 0.65, headRx * 0.66, h * 0.13, 0, 0, Math.PI * 2);
+        ctx2d.fill();
 
-      // Main body plumage
-      const bodyGrad = ctx2d.createLinearGradient(0, -h * 0.68, 0, h * 0.24);
-      bodyGrad.addColorStop(0, "#6d5e4d");
-      bodyGrad.addColorStop(0.48, "#4d4236");
-      bodyGrad.addColorStop(1, "#2b251f");
-      ctx2d.fillStyle = bodyGrad;
-      ctx2d.beginPath();
-      ctx2d.moveTo(-r * 0.96, -h * 0.1);
-      ctx2d.quadraticCurveTo(-r * 0.42, -h * 0.66, r * 0.34, -h * 0.44);
-      ctx2d.quadraticCurveTo(r * 0.84, -h * 0.28, r * 0.82, h * 0.1);
-      ctx2d.quadraticCurveTo(0, h * 0.23, -r * 0.88, h * 0.1);
-      ctx2d.closePath();
-      ctx2d.fill();
+        // Bilateral glossy dark eyes (visible whenever facing camera)
+        const eyeR = Math.max(0.75, r * 0.092);
+        for (const side of [-1, 1]) {
+          const normalZ = 0.35 * sinH + side * 0.94 * cosH;
+          if (normalZ > 0.08) {
+            const ex = projX(r * 0.66, side * r * 0.25);
+            const ey = projY(r * 0.66, -h * 0.64, side * r * 0.25);
+            ctx2d.fillStyle = "#181510";
+            ctx2d.beginPath();
+            ctx2d.arc(ex, ey, eyeR, 0, Math.PI * 2);
+            ctx2d.fill();
+          }
+        }
+      };
 
-      // Warm chestnut breast tint
-      ctx2d.fillStyle = "rgba(116, 74, 52, 0.55)";
-      ctx2d.beginPath();
-      ctx2d.ellipse(r * 0.48, -h * 0.14, r * 0.32, h * 0.28, 0.2, 0, Math.PI * 2);
-      ctx2d.fill();
+      if (towardCamera) {
+        drawTail();
+        drawBody();
+        drawHead();
+        drawBill();
+      } else {
+        drawBill();
+        drawHead();
+        drawBody();
+        drawTail();
+      }
 
-      // Folded wing with layered feather highlight & dark edge
-      const wingGrad = ctx2d.createLinearGradient(-r * 0.6, -h * 0.45, r * 0.35, -h * 0.02);
-      wingGrad.addColorStop(0, "rgba(154, 140, 120, 0.58)");
-      wingGrad.addColorStop(0.65, "rgba(104, 92, 76, 0.45)");
-      wingGrad.addColorStop(1, "rgba(44, 38, 32, 0.5)");
-      ctx2d.fillStyle = wingGrad;
+      // Delicate pale water meniscus glint matching current projected body width
+      ctx2d.strokeStyle = "rgba(232, 242, 236, 0.26)";
+      ctx2d.lineWidth = Math.max(0.65, h * 0.06);
       ctx2d.beginPath();
-      ctx2d.ellipse(-r * 0.14, -h * 0.22, r * 0.56, h * 0.21, -0.07, 0, Math.PI * 2);
-      ctx2d.fill();
-
-      // Graceful curved neck connecting chest to head
-      ctx2d.fillStyle = "#22362c";
-      ctx2d.beginPath();
-      ctx2d.moveTo(r * 0.38, -h * 0.3);
-      ctx2d.quadraticCurveTo(r * 0.44, -h * 0.62, r * 0.56, -h * 0.72);
-      ctx2d.lineTo(r * 0.76, -h * 0.58);
-      ctx2d.quadraticCurveTo(r * 0.72, -h * 0.3, r * 0.66, -h * 0.18);
-      ctx2d.closePath();
-      ctx2d.fill();
-
-      // Subtle white mallard neck collar
-      ctx2d.strokeStyle = "rgba(235, 232, 224, 0.72)";
-      ctx2d.lineWidth = Math.max(0.8, h * 0.08);
-      ctx2d.beginPath();
-      ctx2d.moveTo(r * 0.43, -h * 0.44);
-      ctx2d.quadraticCurveTo(r * 0.58, -h * 0.38, r * 0.71, -h * 0.42);
+      ctx2d.moveTo(-bodyRx * 0.85, h * 0.13);
+      ctx2d.quadraticCurveTo(0, h * 0.21, bodyRx * 0.85, h * 0.12);
       ctx2d.stroke();
+    } else {
+      // --- Volumetric natural Giethoorn mallard mother duck (full 360-degree view) ---
+      const bodyRx = Math.hypot(r * 0.92 * cosH, r * 0.56 * sinH);
+      const bodyRy = h * 0.43;
+      const headX = projX(r * 0.62);
+      const headY = projY(r * 0.62, -h * 0.76);
+      const headRx = Math.hypot(r * 0.29 * cosH, r * 0.24 * sinH);
+      const headRy = h * 0.27;
 
-      // Rounded mallard head with subtle iridescent sheen
-      const headGrad = ctx2d.createRadialGradient(r * 0.62, -h * 0.86, r * 0.04, r * 0.64, -h * 0.76, r * 0.34);
-      headGrad.addColorStop(0, "#355a47");
-      headGrad.addColorStop(0.6, "#213a2e");
-      headGrad.addColorStop(1, "#16261f");
-      ctx2d.fillStyle = headGrad;
-      ctx2d.beginPath();
-      ctx2d.ellipse(r * 0.64, -h * 0.76, r * 0.28, h * 0.27, -0.08, 0, Math.PI * 2);
-      ctx2d.fill();
+      const drawTail = () => {
+        const baseX = projX(-r * 0.72);
+        const baseY = projY(-r * 0.72, -h * 0.16);
+        const tipX = projX(-r * 1.14);
+        const tipY = projY(-r * 1.14, -h * 0.34);
+        const spread = r * 0.22 * absSin;
+        ctx2d.fillStyle = "#362e26";
+        ctx2d.beginPath();
+        ctx2d.moveTo(baseX - spread, baseY - h * 0.1);
+        ctx2d.lineTo(tipX, tipY);
+        ctx2d.lineTo(baseX + spread + r * 0.08 * cosH, baseY + h * 0.16);
+        ctx2d.closePath();
+        ctx2d.fill();
 
-      // Rounded two-tone muted olive-ochre bill
-      ctx2d.fillStyle = "#b0994d";
-      ctx2d.beginPath();
-      ctx2d.moveTo(r * 0.87, -h * 0.82);
-      ctx2d.quadraticCurveTo(r * 1.22, -h * 0.78, r * 1.24, -h * 0.66);
-      ctx2d.quadraticCurveTo(r * 1.06, -h * 0.58, r * 0.85, -h * 0.63);
-      ctx2d.closePath();
-      ctx2d.fill();
-      // Darker bill tip
-      ctx2d.fillStyle = "#5a4d28";
-      ctx2d.beginPath();
-      ctx2d.arc(r * 1.2, -h * 0.69, Math.max(0.7, r * 0.055), 0, Math.PI * 2);
-      ctx2d.fill();
+        // Pale tail-covert edge
+        ctx2d.fillStyle = "rgba(214, 204, 186, 0.48)";
+        ctx2d.beginPath();
+        ctx2d.moveTo(projX(-r * 0.85) - spread * 0.6, projY(-r * 0.85, -h * 0.04));
+        ctx2d.lineTo(projX(-r * 1.07), projY(-r * 1.07, -h * 0.18));
+        ctx2d.lineTo(projX(-r * 0.82) + spread * 0.6, projY(-r * 0.82, h * 0.08));
+        ctx2d.closePath();
+        ctx2d.fill();
+      };
 
-      // Glossy dark eye + pinpoint light catch
-      const eyeX = r * 0.73;
-      const eyeY = -h * 0.8;
-      const eyeR = Math.max(0.85, r * 0.068);
-      ctx2d.fillStyle = "#111210";
+      const drawBody = () => {
+        const bodyGrad = ctx2d.createLinearGradient(0, -h * 0.66, 0, h * 0.24);
+        bodyGrad.addColorStop(0, "#6d5e4d");
+        bodyGrad.addColorStop(0.48, "#4d4236");
+        bodyGrad.addColorStop(1, "#2b251f");
+        ctx2d.fillStyle = bodyGrad;
+        ctx2d.beginPath();
+        ctx2d.ellipse(0, -h * 0.14, bodyRx, bodyRy, 0, Math.PI, Math.PI * 2);
+        ctx2d.quadraticCurveTo(bodyRx * 0.96, h * 0.18, 0, h * 0.22);
+        ctx2d.quadraticCurveTo(-bodyRx * 0.96, h * 0.18, -bodyRx, -h * 0.14);
+        ctx2d.closePath();
+        ctx2d.fill();
+
+        // Warm chestnut breast tint (front of body)
+        if (sinH > -0.65) {
+          const breastX = projX(r * 0.44);
+          const breastY = projY(r * 0.44, -h * 0.12);
+          const breastRx = Math.hypot(r * 0.34 * cosH, r * 0.38 * sinH);
+          ctx2d.fillStyle = "rgba(116, 74, 52, 0.56)";
+          ctx2d.beginPath();
+          ctx2d.ellipse(breastX, breastY, breastRx, h * 0.27, 0.15 * cosH, 0, Math.PI * 2);
+          ctx2d.fill();
+        }
+
+        // Folded wing / dorsal mantle
+        const wingX = projX(-r * 0.14);
+        const wingY = projY(-r * 0.14, -h * 0.23);
+        const wingRx = Math.hypot(r * 0.56 * cosH, r * 0.42 * sinH);
+        const wingGrad = ctx2d.createLinearGradient(wingX - wingRx, -h * 0.45, wingX + wingRx, -h * 0.02);
+        wingGrad.addColorStop(0, "rgba(154, 140, 120, 0.58)");
+        wingGrad.addColorStop(0.65, "rgba(104, 92, 76, 0.45)");
+        wingGrad.addColorStop(1, "rgba(44, 38, 32, 0.5)");
+        ctx2d.fillStyle = wingGrad;
+        ctx2d.beginPath();
+        ctx2d.ellipse(wingX, wingY, wingRx, h * 0.21, -0.06 * cosH, 0, Math.PI * 2);
+        ctx2d.fill();
+      };
+
+      const drawNeck = () => {
+        const botX = projX(r * 0.5);
+        const botY = projY(r * 0.5, -h * 0.22);
+        const topX = headX;
+        const topY = headY + headRy * 0.42;
+        const neckHalfW = Math.max(r * 0.16, r * 0.18 * absSin + r * 0.15 * absCos);
+        ctx2d.fillStyle = "#22362c";
+        ctx2d.beginPath();
+        ctx2d.moveTo(botX - neckHalfW * 1.05, botY);
+        ctx2d.quadraticCurveTo(
+          (botX + topX) * 0.5 - neckHalfW * 0.9,
+          (botY + topY) * 0.5,
+          topX - neckHalfW * 0.78,
+          topY
+        );
+        ctx2d.lineTo(topX + neckHalfW * 0.78, topY);
+        ctx2d.quadraticCurveTo(
+          (botX + topX) * 0.5 + neckHalfW * 0.9,
+          (botY + topY) * 0.5,
+          botX + neckHalfW * 1.05,
+          botY
+        );
+        ctx2d.closePath();
+        ctx2d.fill();
+
+        // Subtle white mallard neck collar
+        const midX = (botX + topX) * 0.5;
+        const midY = (botY + topY) * 0.52;
+        ctx2d.strokeStyle = "rgba(235, 232, 224, 0.72)";
+        ctx2d.lineWidth = Math.max(0.8, h * 0.08);
+        ctx2d.beginPath();
+        ctx2d.moveTo(midX - neckHalfW * 0.88, midY - h * 0.02);
+        ctx2d.quadraticCurveTo(midX, midY + h * 0.06, midX + neckHalfW * 0.88, midY - h * 0.02);
+        ctx2d.stroke();
+      };
+
+      const drawBill = () => {
+        const baseX = projX(r * 0.84);
+        const baseY = projY(r * 0.84, -h * 0.71);
+        const tipX = projX(r * 1.22);
+        const tipY = projY(r * 1.22, -h * 0.65);
+        const halfW = r * 0.13 * absSin + r * 0.02;
+        ctx2d.fillStyle = "#b0994d";
+        ctx2d.beginPath();
+        ctx2d.moveTo(baseX - halfW, baseY - h * 0.08);
+        ctx2d.quadraticCurveTo(tipX, tipY - h * 0.09, tipX, tipY);
+        ctx2d.quadraticCurveTo(tipX, tipY + h * 0.08, baseX + halfW, baseY + h * 0.07);
+        ctx2d.closePath();
+        ctx2d.fill();
+
+        // Darker bill tip
+        ctx2d.fillStyle = "#5a4d28";
+        ctx2d.beginPath();
+        ctx2d.arc(projX(r * 1.18), projY(r * 1.18, -h * 0.67), Math.max(0.7, r * 0.055), 0, Math.PI * 2);
+        ctx2d.fill();
+      };
+
+      const drawHead = () => {
+        const headGrad = ctx2d.createRadialGradient(
+          headX - r * 0.04 * cosH,
+          headY - h * 0.1,
+          r * 0.04,
+          headX,
+          headY,
+          Math.max(headRx, headRy) * 1.25
+        );
+        headGrad.addColorStop(0, "#355a47");
+        headGrad.addColorStop(0.6, "#213a2e");
+        headGrad.addColorStop(1, "#16261f");
+        ctx2d.fillStyle = headGrad;
+        ctx2d.beginPath();
+        ctx2d.ellipse(headX, headY, headRx, headRy, 0, 0, Math.PI * 2);
+        ctx2d.fill();
+
+        // Bilateral glossy dark eyes + pinpoint light catch
+        const eyeR = Math.max(0.85, r * 0.068);
+        for (const side of [-1, 1]) {
+          const normalZ = 0.35 * sinH + side * 0.94 * cosH;
+          if (normalZ > 0.08) {
+            const eyeX = projX(r * 0.72, side * r * 0.2);
+            const eyeY = projY(r * 0.72, -h * 0.8, side * r * 0.2);
+            ctx2d.fillStyle = "#111210";
+            ctx2d.beginPath();
+            ctx2d.arc(eyeX, eyeY, eyeR, 0, Math.PI * 2);
+            ctx2d.fill();
+            ctx2d.fillStyle = "rgba(255, 255, 255, 0.75)";
+            ctx2d.beginPath();
+            ctx2d.arc(eyeX + eyeR * 0.28, eyeY - eyeR * 0.28, eyeR * 0.35, 0, Math.PI * 2);
+            ctx2d.fill();
+          }
+        }
+      };
+
+      if (towardCamera) {
+        drawTail();
+        drawBody();
+        drawNeck();
+        drawHead();
+        drawBill();
+      } else {
+        drawBill();
+        drawHead();
+        drawNeck();
+        drawBody();
+        drawTail();
+      }
+
+      // Delicate pale water meniscus glint matching current projected body width
+      ctx2d.strokeStyle = "rgba(232, 242, 236, 0.26)";
+      ctx2d.lineWidth = Math.max(0.65, h * 0.06);
       ctx2d.beginPath();
-      ctx2d.arc(eyeX, eyeY, eyeR, 0, Math.PI * 2);
-      ctx2d.fill();
-      ctx2d.fillStyle = "rgba(255, 255, 255, 0.75)";
-      ctx2d.beginPath();
-      ctx2d.arc(eyeX + eyeR * 0.28, eyeY - eyeR * 0.28, eyeR * 0.35, 0, Math.PI * 2);
-      ctx2d.fill();
+      ctx2d.moveTo(-bodyRx * 0.85, h * 0.13);
+      ctx2d.quadraticCurveTo(0, h * 0.21, bodyRx * 0.85, h * 0.12);
+      ctx2d.stroke();
     }
-
-    // 3. Delicate pale water meniscus glint right at waterline
-    ctx2d.strokeStyle = "rgba(232, 242, 236, 0.26)";
-    ctx2d.lineWidth = Math.max(0.65, h * 0.06);
-    ctx2d.beginPath();
-    ctx2d.moveTo(-r * 0.76, h * 0.13);
-    ctx2d.quadraticCurveTo(0, h * 0.21, r * 0.74, h * 0.12);
-    ctx2d.stroke();
 
     ctx2d.restore();
   }
@@ -635,7 +784,7 @@ function createDucksOverlay(canvas, img, sim, { focusY = 0.74 } = {}) {
       const persp = 0.88 + 0.52 * depth;
       const motherBase = Math.max(15.5, 0.0175 * pxPerImgU);
       const lenPx = motherBase * persp * b.scale;
-      drawBird(ctx, bx, by, lenPx, b.facing, b.isDuckling, b.bob);
+      drawBird(ctx, bx, by, lenPx, b.heading, b.isDuckling, b.bob);
     }
 
     ctx.restore();
