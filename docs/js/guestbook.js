@@ -10,6 +10,33 @@ const SHEET_CSV_URL =
 
 const HIDDEN_VALUES = new Set(["לא", "x", "✗", "false", "0", "no", "n", "hide", "hidden", "הסתר", "נמחק"]);
 const UNDO_SECONDS = 30;
+const CACHE_KEY = "bait10_guestbook_v1";
+let cachedEntries = null;
+
+function readCachedEntries() {
+  if (cachedEntries) return cachedEntries;
+  try {
+    const raw = sessionStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      cachedEntries = parsed;
+      return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function writeCachedEntries(entries) {
+  cachedEntries = entries;
+  try {
+    sessionStorage.setItem(CACHE_KEY, JSON.stringify(entries));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 /** RFC-4180 CSV parser supporting quoted fields, escaped quotes, and embedded newlines. */
 function parseCSV(text) {
@@ -110,6 +137,7 @@ export function mountGuestbook() {
   const overflowRoot = document.getElementById("gb-entries-overflow");
   let allCards = [];
   let disposed = false;
+  let loaded = false;
 
 function showEmptyState() {
   if (!entriesRoot) return;
@@ -127,10 +155,9 @@ function showEmptyState() {
 function layoutEntries() {
   if (disposed || !entriesRoot) return;
   if (!allCards.length) {
-    showEmptyState();
+    if (loaded) showEmptyState();
     return;
   }
-
   entriesRoot.innerHTML = "";
   if (overflowRoot) {
     overflowRoot.innerHTML = "";
@@ -179,6 +206,7 @@ async function loadMessages() {
     const res = await fetch(`${SHEET_CSV_URL}&_t=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const csvText = await res.text();
+    if (disposed) return;
     const rows = parseCSV(csvText);
 
     // Skip header row (Timestamp, שם, הודעה, optional hide column)
@@ -193,17 +221,23 @@ async function loadMessages() {
       .filter((e) => !e.hidden && e.name && e.message)
       .reverse(); // newest first
 
-    allCards = entries.map((entry) =>
+    writeCachedEntries(entries);
+    loaded = true;
+
+    const fetchedCards = entries.map((entry) =>
       createEntryCard({
         name: entry.name,
         message: entry.message,
         dateText: formatDate(entry.timestamp),
       })
     );
+    allCards = pendingSubmit ? [pendingSubmit.card, ...fetchedCards] : fetchedCards;
     layoutEntries();
   } catch (err) {
     console.error("Failed loading guestbook messages:", err);
-    entriesRoot.innerHTML = `<p class="gb-empty">לא ניתן לטעון את ההודעות כרגע. נסו לרענן את העמוד.</p>`;
+    if (!disposed && !allCards.length) {
+      entriesRoot.innerHTML = `<p class="gb-empty">לא ניתן לטעון את ההודעות כרגע. נסו לרענן את העמוד.</p>`;
+    }
   }
 }
 
@@ -312,6 +346,18 @@ function onPageHide() {
   }
 }
 window.addEventListener("pagehide", onPageHide);
+
+const initialCached = readCachedEntries();
+if (initialCached && initialCached.length > 0) {
+  allCards = initialCached.map((entry) =>
+    createEntryCard({
+      name: entry.name,
+      message: entry.message,
+      dateText: formatDate(entry.timestamp),
+    })
+  );
+  layoutEntries();
+}
 
 loadMessages();
 
