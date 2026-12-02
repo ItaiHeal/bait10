@@ -9,8 +9,10 @@ const SHEET_CSV_URL =
   "https://docs.google.com/spreadsheets/d/e/2PACX-1vSPdfq_sfb--C9BSRvpHNP00YZ_XUn2swyHboLLkXYJmr9dQCfkboNGIhSDCnKO0Y0mkHORbdZEbSqf/pub?gid=2134230767&single=true&output=csv";
 
 const HIDDEN_VALUES = new Set(["לא", "x", "✗", "false", "0", "no", "n", "hide", "hidden", "הסתר", "נמחק"]);
-const UNDO_SECONDS = 30;
+const UNDO_SECONDS = 5;
 const CACHE_KEY = "bait10_guestbook_v1";
+const RECENT_KEY = "bait10_guestbook_recent_v1";
+const RECENT_TTL_MS = 10 * 60 * 1000;
 let cachedEntries = null;
 
 function readCachedEntries() {
@@ -36,6 +38,44 @@ function writeCachedEntries(entries) {
   } catch {
     // ignore storage errors
   }
+}
+
+function readRecentSubmissions() {
+  try {
+    const raw = sessionStorage.getItem(RECENT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const cutoff = Date.now() - RECENT_TTL_MS;
+    const fresh = parsed.filter((e) => e && e.name && e.message && (e.savedAt || 0) > cutoff);
+    if (fresh.length !== parsed.length) {
+      sessionStorage.setItem(RECENT_KEY, JSON.stringify(fresh));
+    }
+    return fresh;
+  } catch {
+    return [];
+  }
+}
+
+function recordRecentSubmission({ name, message, timestamp }) {
+  const current = readRecentSubmissions().filter(
+    (e) => !(e.name === name && e.message === message)
+  );
+  current.unshift({ name, message, timestamp, savedAt: Date.now() });
+  try {
+    sessionStorage.setItem(RECENT_KEY, JSON.stringify(current.slice(0, 10)));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function mergeWithRecent(entries) {
+  const recent = readRecentSubmissions();
+  if (!recent.length) return entries;
+  const missing = recent.filter(
+    (r) => !entries.some((e) => e.name === r.name && e.message === r.message)
+  );
+  return missing.length ? [...missing, ...entries] : entries;
 }
 
 /** RFC-4180 CSV parser supporting quoted fields, escaped quotes, and embedded newlines. */
@@ -221,10 +261,11 @@ async function loadMessages() {
       .filter((e) => !e.hidden && e.name && e.message)
       .reverse(); // newest first
 
-    writeCachedEntries(entries);
+    const merged = mergeWithRecent(entries);
+    writeCachedEntries(merged);
     loaded = true;
 
-    const fetchedCards = entries.map((entry) =>
+    const fetchedCards = merged.map((entry) =>
       createEntryCard({
         name: entry.name,
         message: entry.message,
@@ -264,7 +305,12 @@ async function flushPendingSubmit({ silent = false } = {}) {
 
   try {
     await postToGoogleForm(current.name, current.message);
-    if (!silent) {
+    recordRecentSubmission({
+      name: current.name,
+      message: current.message,
+      timestamp: current.dateText,
+    });
+    if (!silent && !disposed) {
       feedbackEl.className = "gb-feedback gb-feedback--ok";
       feedbackEl.textContent = "תודה רבה! ההודעה שלכם נוספה לספר האורחים.";
       feedbackEl.hidden = false;
@@ -289,8 +335,8 @@ if (form) {
 
     if (pendingSubmit) {
       await flushPendingSubmit({ silent: true });
+      if (disposed) return;
     }
-
     const todayText = new Date().toLocaleDateString("he-IL", {
       year: "numeric",
       month: "long",
@@ -319,7 +365,7 @@ if (form) {
       }
     }, 1000);
 
-    pendingSubmit = { name, message, card, intervalId };
+    pendingSubmit = { name, message, dateText: todayText, card, intervalId };
 
     undoBtn.addEventListener("click", () => {
       if (!pendingSubmit || pendingSubmit.intervalId !== intervalId) return;
@@ -339,16 +385,17 @@ if (form) {
 
 function onPageHide() {
   if (pendingSubmit) {
-    const { name, message, intervalId } = pendingSubmit;
+    const { name, message, dateText, intervalId } = pendingSubmit;
     pendingSubmit = null;
     clearInterval(intervalId);
+    recordRecentSubmission({ name, message, timestamp: dateText });
     postToGoogleForm(name, message);
   }
 }
 window.addEventListener("pagehide", onPageHide);
 
-const initialCached = readCachedEntries();
-if (initialCached && initialCached.length > 0) {
+const initialCached = mergeWithRecent(readCachedEntries() || []);
+if (initialCached.length > 0) {
   allCards = initialCached.map((entry) =>
     createEntryCard({
       name: entry.name,

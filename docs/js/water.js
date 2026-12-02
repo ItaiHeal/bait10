@@ -927,11 +927,18 @@ function createWaterRenderer(canvas, img, { focusY = 0.74, vignette = true, duck
   }
   document.addEventListener("visibilitychange", onVis);
 
+  function onContextLost(e) {
+    e.preventDefault();
+    stop();
+    canvas.classList.remove("is-ready");
+  }
+  canvas.addEventListener("webglcontextlost", onContextLost);
+
   resize();
   start();
 
   function setTexture(newImg, nextDuckCalm) {
-    if (!newImg || !newImg.complete || !newImg.naturalWidth) return;
+    if (!newImg || !newImg.complete || !newImg.naturalWidth || gl.isContextLost()) return;
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, newImg);
     gl.uniform2f(uImgSize, newImg.naturalWidth, newImg.naturalHeight);
@@ -940,13 +947,22 @@ function createWaterRenderer(canvas, img, { focusY = 0.74, vignette = true, duck
 
   return {
     pause() { stop(); },
-    resume() { start(); },
+    resume() { if (!gl.isContextLost()) start(); },
     setTexture,
     destroy() {
       stop();
       ro?.disconnect();
       io?.disconnect();
       document.removeEventListener("visibilitychange", onVis);
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      if (!gl.isContextLost()) {
+        gl.deleteTexture(tex);
+        gl.deleteBuffer(buf);
+        gl.deleteProgram(prog);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        gl.getExtension("WEBGL_lose_context")?.loseContext();
+      }
     },
   };
 }
@@ -1178,7 +1194,7 @@ export function initHeaderWater() {
     setupMemorialLightbox(
       header,
       () => (ducksActive && noduckImg && noduckImg.complete ? noduckImg : img),
-      () => ducksActive,
+      () => ducksActive && ducksReady,
       reducedMotion,
       headerWater,
       duckSim

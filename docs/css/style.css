@@ -281,14 +281,13 @@ body.is-lightbox-open {
   left: 8px;
   bottom: 64px;
   z-index: 6;
-  width: calc((100% - 51px) / 8);
+  width: max(calc((100% - 51px) / 8), max-content);
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
 .header-home-chip {
-  width: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -313,6 +312,10 @@ body.is-lightbox-open {
 
 .header-home-chip[hidden] {
   display: none;
+}
+
+.header-left-stack .header-home-chip {
+  width: 100%;
 }
 
 .stream-player {
@@ -1540,7 +1543,7 @@ body.is-lightbox-open {
   .site-nav {
     margin-top: 0;
     padding: 10px 14px 4px;
-    background: var(--surface-white);
+    background: var(--bg-surface);
   }
 
   .mobile-nav-bar {

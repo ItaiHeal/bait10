@@ -1,12 +1,20 @@
-import * as pdfjsLib from "../vendor/pdfjs/pdf.min.mjs";
 import { NAV_GROUPS, ALL_CHAPTERS, getChapterBySlug } from "./chapters.js";
 import { initNavigation } from "./nav.js";
 import { registerActiveCleanup } from "./router.js";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  "../vendor/pdfjs/pdf.worker.min.mjs",
-  import.meta.url
-).href;
+let pdfjsLibPromise = null;
+function loadPdfJs() {
+  if (!pdfjsLibPromise) {
+    pdfjsLibPromise = import("../vendor/pdfjs/pdf.min.mjs").then((lib) => {
+      lib.GlobalWorkerOptions.workerSrc = new URL(
+        "../vendor/pdfjs/pdf.worker.min.mjs",
+        import.meta.url
+      ).href;
+      return lib;
+    });
+  }
+  return pdfjsLibPromise;
+}
 
 export function mountReader() {
   const params = new URLSearchParams(window.location.search);
@@ -152,10 +160,14 @@ function sizeSlot(slot, targetWidth) {
 async function renderPage(slot) {
   if (disposed || !pdfDoc) return;
   const targetWidth = getTargetSheetWidth();
-  if (slot.rendering) return;
+  if (slot.rendering) {
+    slot.needsRerender = true;
+    return;
+  }
   if (slot.renderedWidth === targetWidth && slot.canvas) return;
 
   slot.rendering = true;
+  slot.needsRerender = false;
   try {
     const page = await pdfDoc.getPage(slot.pageNum);
     const baseVp = page.getViewport({ scale: 1 });
@@ -185,6 +197,10 @@ async function renderPage(slot) {
     slot.sheet.innerHTML = `<div class="book-sheet-placeholder">שגיאה בטעינת עמוד ${slot.pageNum}</div>`;
   } finally {
     slot.rendering = false;
+  }
+
+  if (!disposed && pdfDoc && (slot.needsRerender || getTargetSheetWidth() !== targetWidth)) {
+    renderPage(slot);
   }
 }
 
@@ -278,11 +294,12 @@ window.addEventListener("resize", scheduleRelayout);
 async function loadBook() {
   try {
     bookStatusTextEl.textContent = `טוען את הפרק "${chapter.title}"...`;
+    const pdfjsLib = await loadPdfJs();
+    if (disposed) return;
     loadingTask = pdfjsLib.getDocument({
       url: chapter.file,
       cMapPacked: true,
     });
-
     loadingTask.onProgress = ({ loaded, total }) => {
       if (disposed) return;
       if (total && total > 0) {

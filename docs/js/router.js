@@ -117,10 +117,10 @@ async function navigateTo(targetUrl, { push = true } = {}) {
       const mod = await import("./home.js?v=5");
       if (seq === navSeq) registerActiveCleanup(mod.mountHome());
     } else if (route.page === "reader") {
-      const mod = await import("./reader.js?v=3");
+      const mod = await import("./reader.js?v=4");
       if (seq === navSeq) registerActiveCleanup(mod.mountReader());
     } else if (route.page === "guestbook") {
-      const mod = await import("./guestbook.js?v=5");
+      const mod = await import("./guestbook.js?v=6");
       if (seq === navSeq) registerActiveCleanup(mod.mountGuestbook());
     }
 
